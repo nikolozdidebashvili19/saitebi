@@ -1,0 +1,164 @@
+import "server-only";
+import { mongodbAdapter } from "@better-auth/mongo-adapter";
+import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
+import { nextCookies } from "better-auth/next-js";
+import { ObjectId, type Db, type MongoClient } from "mongodb";
+import { getServerEnv, requireEnv } from "@/lib/env";
+import { SITE_LOCALES } from "@/lib/domain";
+import { getMongoClient } from "@/server/db";
+import { getMailer, type Mailer } from "@/server/email/mailer";
+import { passwordResetEmail, verificationEmail } from "@/server/email/templates";
+
+export const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_MAX_LENGTH = 128;
+
+/** Error code returned to the client when a suspended account tries to sign in. */
+export const ACCOUNT_SUSPENDED = "ACCOUNT_SUSPENDED";
+
+export interface AuthDeps {
+  db: Db;
+  client?: MongoClient;
+  /** Multi-document transactions; requires a replica set (Atlas has one). */
+  transaction: boolean;
+  mailer: Mailer;
+  baseURL: string;
+  secret: string;
+  google?: { clientId: string; clientSecret: string };
+  rateLimit?: boolean;
+  /** Lets server actions set auth cookies. Off in tests, which run outside a Next.js request. */
+  nextCookies?: boolean;
+}
+
+function normalizeLocale(value: unknown): string {
+  return SITE_LOCALES.includes(value as (typeof SITE_LOCALES)[number]) ? String(value) : "ka";
+}
+
+export function createAuth(deps: AuthDeps) {
+  const users = deps.db.collection("users");
+
+  return betterAuth({
+    appName: "Saiti",
+    baseURL: deps.baseURL,
+    secret: deps.secret,
+    database: mongodbAdapter(deps.db, {
+      client: deps.client,
+      usePlural: true,
+      transaction: deps.transaction,
+    }),
+
+    emailAndPassword: {
+      enabled: true,
+      minPasswordLength: PASSWORD_MIN_LENGTH,
+      maxPasswordLength: PASSWORD_MAX_LENGTH,
+      // PRODUCT.md: after registration the owner lands on the dashboard.
+      // Publishing and the free trial require a verified email instead.
+      autoSignIn: true,
+      requireEmailVerification: false,
+      resetPasswordTokenExpiresIn: 60 * 60,
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: async ({ user, url }) => {
+        await deps.mailer.send(passwordResetEmail(user as RecipientUser, url));
+      },
+    },
+
+    emailVerification: {
+      sendOnSignUp: true,
+      autoSignInAfterVerification: true,
+      expiresIn: 60 * 60 * 24,
+      sendVerificationEmail: async ({ user, url }) => {
+        await deps.mailer.send(verificationEmail(user as RecipientUser, url));
+      },
+    },
+
+    socialProviders: deps.google
+      ? { google: { ...deps.google, prompt: "select_account" } }
+      : undefined,
+
+    user: {
+      additionalFields: {
+        role: { type: "string", required: false, defaultValue: "user", input: false },
+        status: { type: "string", required: false, defaultValue: "active", input: false },
+        locale: { type: "string", required: false, defaultValue: "ka", input: true },
+        trialUsedAt: { type: "date", required: false, input: false },
+      },
+    },
+
+    session: {
+      expiresIn: 60 * 60 * 24 * 30,
+      updateAge: 60 * 60 * 24,
+    },
+
+    rateLimit: {
+      enabled: deps.rateLimit,
+      // Memory storage does not work across serverless instances.
+      storage: "database",
+      customRules: {
+        "/sign-in/email": { window: 60, max: 5 },
+        "/sign-up/email": { window: 60, max: 3 },
+        "/request-password-reset": { window: 300, max: 3 },
+        "/send-verification-email": { window: 300, max: 3 },
+      },
+    },
+
+    databaseHooks: {
+      user: {
+        create: {
+          // Never trust client-supplied privileges, whatever the field config says.
+          before: async (user) => ({
+            data: { ...user, role: "user", status: "active", locale: normalizeLocale(user.locale) },
+          }),
+        },
+      },
+      session: {
+        create: {
+          before: async (session) => {
+            const userId = String(session.userId);
+            if (!ObjectId.isValid(userId)) return false;
+            const user = await users.findOne(
+              { _id: new ObjectId(userId) },
+              { projection: { status: 1 } },
+            );
+            if (user?.status === "suspended") {
+              throw new APIError("FORBIDDEN", { message: "Account suspended", code: ACCOUNT_SUSPENDED });
+            }
+          },
+        },
+      },
+    },
+
+    plugins: deps.nextCookies === false ? [] : [nextCookies()],
+  });
+}
+
+type RecipientUser = { email: string; name?: string | null; locale?: string | null };
+
+export type Auth = ReturnType<typeof createAuth>;
+
+const globalAuth = globalThis as unknown as { __auth?: Auth };
+
+/** The app's auth instance, created on first use so builds do not need secrets. */
+export function getAuth(): Auth {
+  if (globalAuth.__auth) return globalAuth.__auth;
+
+  const env = getServerEnv();
+  const client = getMongoClient();
+  globalAuth.__auth = createAuth({
+    db: client.db(),
+    client,
+    transaction: true,
+    mailer: getMailer(),
+    baseURL: env.BETTER_AUTH_URL,
+    secret: requireEnv("BETTER_AUTH_SECRET"),
+    google:
+      env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
+        ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET }
+        : undefined,
+  });
+  return globalAuth.__auth;
+}
+
+export function isGoogleEnabled(): boolean {
+  const env = getServerEnv();
+  return Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
+}

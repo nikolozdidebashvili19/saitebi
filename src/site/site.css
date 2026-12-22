@@ -1,0 +1,130 @@
+/* Styles for generated websites. Every value comes from the theme variables set by themeStyle(). */
+/* In the components layer so Tailwind utilities on an element (e.g. rounded-full) can override them. */
+@layer components {
+
+.s-root {
+  background: var(--site-bg);
+  color: var(--site-text);
+  font-family: var(--site-body-font);
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+.s-heading {
+  font-family: var(--site-heading-font);
+  font-stretch: var(--site-heading-stretch);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+/* Small labels. Uppercase only for Latin text: CSS uppercase turns Georgian into Mtavruli. */
+.s-eyebrow {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+.s-eyebrow:lang(en) {
+  text-transform: uppercase;
+}
+
+.s-muted {
+  color: var(--site-muted);
+}
+.s-surface {
+  background: var(--site-surface);
+}
+.s-border {
+  border-color: var(--site-border);
+}
+.s-radius {
+  border-radius: var(--site-radius);
+}
+.s-section {
+  padding-block: var(--site-space);
+  scroll-margin-top: 4.5rem;
+}
+
+.s-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.875rem;
+  padding: 0.7rem 1.35rem;
+  border-radius: var(--site-radius);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+.s-btn:focus-visible,
+.s-input:focus-visible,
+.s-root a:focus-visible,
+.s-root summary:focus-visible {
+  outline: 2px solid var(--site-primary);
+  outline-offset: 2px;
+}
+.s-btn-primary {
+  background: var(--site-primary);
+  color: var(--site-primary-text);
+}
+.s-btn-primary:hover {
+  opacity: 0.9;
+}
+.s-btn-secondary {
+  border: 1px solid currentColor;
+}
+.s-btn-secondary:hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.s-input {
+  width: 100%;
+  min-height: 2.875rem;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius);
+  background: var(--site-bg);
+  color: var(--site-text);
+}
+.s-input::placeholder {
+  color: var(--site-muted);
+}
+
+.s-underline {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 0.2em;
+}
+.s-underline:hover {
+  text-decoration-color: currentColor;
+}
+
+/* Prose written by the owner or the AI: keep paragraphs and line breaks. */
+.s-prose {
+  white-space: pre-line;
+}
+
+.s-details > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.s-details > summary::-webkit-details-marker {
+  display: none;
+}
+.s-details[open] .s-chevron {
+  transform: rotate(180deg);
+}
+.s-chevron {
+  transition: transform 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .s-root * {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+}
