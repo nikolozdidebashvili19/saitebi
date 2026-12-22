@@ -39,7 +39,8 @@ let cached: ServerEnv | undefined;
 
 /** Validated server-only environment. Never import from client components. */
 export function getServerEnv(): ServerEnv {
-  cached ??= serverEnvSchema.parse(process.env);
+  // A line left blank in .env.local ("KEY=") means the variable is not set.
+  cached ??= serverEnvSchema.parse(Object.fromEntries(Object.entries(process.env).filter(([, value]) => value !== "")));
   return cached;
 }
 
