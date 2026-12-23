@@ -9,7 +9,7 @@
 - [x] Contact and booking forms → `POST /api/sites/[id]/messages`: published sites only, honeypot, minimum fill time, rate limits (5/hour per sender, 100/day per site, salted IP hash, IP never stored), message stored (`SiteMessage`) and owner emailed in their language; a failed email never loses the message.
 - [x] Images: stored WebP sizes in `srcset`, width/height set, lazy loading (hero eager).
 - [x] Private preview `/preview/[id]` (owner only, noindex, language switch) and Preview links.
-- [ ] Owner inbox for received messages in the dashboard (messages are stored and emailed today).
+- [x] Owner inbox for received messages: `/dashboard/messages`, for all websites of the account, with a count of new ones in the menu.
 - [ ] Template preview images for the wizard (ticket 06 leftover) — can now be rendered from blueprints with labelled sample content.
 - [x] Map tiles draw (rechecked in ticket 17, with the content security policy on).
 

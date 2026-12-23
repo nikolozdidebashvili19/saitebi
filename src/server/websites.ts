@@ -3,12 +3,14 @@ import { Types } from "mongoose";
 import { ApiError, parseWith } from "@/server/api";
 import { sanitizeFeatures } from "@/lib/site/catalog";
 import { PHOTO_LISTS } from "@/lib/validation/details";
+import { AI_REQUEST_TTL_MS } from "@/server/ai-usage";
 import { countHit } from "@/server/hit-counter";
 import { getPlatformSettings } from "@/server/settings";
 import { getTemplateBlueprint } from "@/server/templates";
 import { Booking } from "@/models/booking";
 import { Media } from "@/models/media";
 import { PublishedSite } from "@/models/published-site";
+import { SiteMessage } from "@/models/site-message";
 import { Template } from "@/models/template";
 import { Subscription } from "@/models/subscription";
 import { Website } from "@/models/website";
@@ -59,7 +61,30 @@ export async function createWebsite(userId: string, input: CreateWebsiteInput) {
 export async function getOwnedWebsite(userId: string, websiteId: string) {
   const website = await Website.findOne(ownerFilter(userId, websiteId)).lean();
   if (!website) throw new ApiError("not_found");
-  return website;
+  return closeDeadGeneration(website);
+}
+
+/**
+ * The server can stop in the middle of building a website. Without this the
+ * website would stay "generating" forever: no retry, no editor, no publishing.
+ */
+async function closeDeadGeneration<T extends { _id: Types.ObjectId; status: string; content?: unknown; generation?: { startedAt?: Date | null } | null }>(website: T): Promise<T> {
+  const startedAt = website.generation?.startedAt;
+  if (website.status !== "generating" || !startedAt || startedAt.getTime() > Date.now() - AI_REQUEST_TTL_MS) return website;
+  const closed = await Website.findOneAndUpdate(
+    // The start time makes sure a run that has just begun is left alone.
+    { _id: website._id, status: "generating", "generation.startedAt": startedAt },
+    {
+      $set: {
+        status: website.content ? "ready" : "generation_failed",
+        "generation.phase": null,
+        "generation.finishedAt": new Date(),
+        "generation.errorCode": "timed_out",
+      },
+    },
+    { returnDocument: "after" },
+  ).lean();
+  return (closed as T | null) ?? website;
 }
 
 export async function updateOwnedWebsite(
@@ -137,7 +162,8 @@ export async function updateOwnedWebsite(
 }
 
 /**
- * Deletes a website and its versions and media records. A website with a live
+ * Deletes a website and everything stored for it, its customers' bookings and
+ * messages included. A website with a live
  * subscription must be cancelled first so the owner is never billed for a
  * site that no longer exists. An unfinished checkout does not count: if it is
  * paid later, the payment sync cancels it.
@@ -163,6 +189,7 @@ export async function deleteOwnedWebsite(userId: string, websiteId: string) {
     Media.deleteMany({ websiteId: website._id }),
     PublishedSite.deleteOne({ websiteId: website._id }),
     Booking.deleteMany({ websiteId: website._id }),
+    SiteMessage.deleteMany({ websiteId: website._id }),
     Subscription.deleteMany({ websiteId: website._id, status: "incomplete" }),
   ]);
 

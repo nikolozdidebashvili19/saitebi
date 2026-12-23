@@ -14,12 +14,11 @@ import { completeAiUsage, reserveAiUsage, type UsageAttempt } from "@/server/ai-
 import { ApiError } from "@/server/api";
 import { getPlatformSettings } from "@/server/settings";
 import { getTemplateBlueprint } from "@/server/templates";
+import { AI_DEADLINE_MS } from "@/server/ai/claude";
 import { getOwnedWebsite } from "@/server/websites";
 import { CopyError, type Copywriter } from "./copywriter";
 import { buildGenerationRequest } from "./prompt";
 
-/** A "generating" lock older than this belongs to a job that died; a new one may take over. */
-const STALE_LOCK_MS = 10 * 60 * 1000;
 /** One retry for answers that were cut off or did not match the schema. */
 const MAX_ATTEMPTS = 2;
 
@@ -44,11 +43,8 @@ export async function startGeneration(
   if (!copywriterAvailable) throw new ApiError("conflict", { reason: "ai_unavailable" });
 
   const previous = await Website.findOneAndUpdate(
-    {
-      _id: site._id,
-      userId: site.userId,
-      $or: [{ status: { $ne: "generating" } }, { "generation.startedAt": { $lt: new Date(Date.now() - STALE_LOCK_MS) } }],
-    },
+    // A run that died has already been closed by getOwnedWebsite.
+    { _id: site._id, userId: site.userId, status: { $ne: "generating" } },
     {
       $set: {
         status: "generating",
@@ -65,10 +61,7 @@ export async function startGeneration(
     const usageId = await reserveAiUsage({ userId: user.id, websiteId, operation: "generation" });
     return { usageId };
   } catch (error) {
-    await Website.updateOne(
-      { _id: site._id },
-      { $set: { status: previous.status === "generating" ? (previous.content ? "ready" : "draft") : previous.status, generation: previous.generation } },
-    );
+    await Website.updateOne({ _id: site._id }, { $set: { status: previous.status, generation: previous.generation } });
     throw error;
   }
 }
@@ -98,6 +91,7 @@ export function siteSourceOf(site: WebsiteDoc): SiteSource {
 export async function runGeneration(websiteId: string, usageId: string, copywriter: Copywriter): Promise<void> {
   const id = new Types.ObjectId(websiteId);
   const attempts: UsageAttempt[] = [];
+  const signal = AbortSignal.timeout(AI_DEADLINE_MS);
 
   try {
     const site = await Website.findById(id).lean();
@@ -119,6 +113,7 @@ export async function runGeneration(websiteId: string, usageId: string, copywrit
       model: settings.aiGenerationModel,
       effort: settings.aiGenerationEffort,
       maxTokens: settings.aiMaxOutputTokens,
+      signal,
     };
 
     let content;

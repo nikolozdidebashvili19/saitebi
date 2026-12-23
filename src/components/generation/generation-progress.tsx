@@ -133,7 +133,7 @@ export function GenerationProgress({
         <FormAlert tone="error">{`${tg.failedTitle}. ${generationErrorMessage(site.generation.errorCode, tg)}`}</FormAlert>
       )}
       {retryError && <FormAlert tone="error">{retryError}</FormAlert>}
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         <Button onClick={retry} loading={retrying}>
           {failed ? tg.retry : tg.generate}
         </Button>

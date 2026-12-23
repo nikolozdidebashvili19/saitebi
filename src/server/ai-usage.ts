@@ -13,10 +13,11 @@ import { getPlatformSettings } from "@/server/settings";
 import { assertAiIncluded, subscribedWebsiteIds } from "@/server/subscription-access";
 
 /**
- * A reservation older than this belongs to a request that died and no longer
- * counts. Requests run for at most five minutes (`maxDuration` of the routes).
+ * An AI request older than this has died: its reservation no longer counts and
+ * its website is no longer being built. Requests run for at most five minutes
+ * (`maxDuration` of the routes).
  */
-const RESERVATION_TTL_MS = 10 * 60 * 1000;
+export const AI_REQUEST_TTL_MS = 6 * 60 * 1000;
 const MINUTE_MS = 60 * 1000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
 /** Typical prompt size, for estimating what a request will cost before it runs. */
@@ -50,7 +51,7 @@ async function withAccountLock<T>(userId: Types.ObjectId, check: () => Promise<T
 
 /** Usage that counts against an allowance: finished requests and those still running. Failed ones are free for the owner. */
 export function countedUsage() {
-  return { $or: [{ status: "succeeded" as const }, { status: "reserved" as const, createdAt: { $gt: new Date(Date.now() - RESERVATION_TTL_MS) } }] };
+  return { $or: [{ status: "succeeded" as const }, { status: "reserved" as const, createdAt: { $gt: new Date(Date.now() - AI_REQUEST_TTL_MS) } }] };
 }
 
 async function spentMicroUsd(filter: Record<string, unknown>): Promise<number> {
@@ -84,7 +85,7 @@ export async function reserveAiUsage(input: {
     const used = await AiUsage.countDocuments({ websiteId, period, operation, ...countedUsage() });
     if (used >= settings.aiLimits[operation]) throw new ApiError("conflict", { reason: "ai_limit", limit: settings.aiLimits[operation] });
 
-    const running = await AiUsage.countDocuments({ userId, status: "reserved", createdAt: since(RESERVATION_TTL_MS) });
+    const running = await AiUsage.countDocuments({ userId, status: "reserved", createdAt: since(AI_REQUEST_TTL_MS) });
     if (running >= settings.aiMaxConcurrentPerUser) throw new ApiError("rate_limited", { reason: "ai_busy" });
 
     // Requests per account across all its websites. Failed ones count here, because they cost money too.

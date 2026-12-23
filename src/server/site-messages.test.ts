@@ -7,7 +7,7 @@ import { User } from "@/models/user";
 import { Website } from "@/models/website";
 import { setupTestDatabase } from "@/test/mongo";
 import type { EmailMessage, Mailer } from "./email/mailer";
-import { clientIp, receiveSiteMessage } from "./site-messages";
+import { clientIp, countNewMessages, listOwnerMessages, receiveSiteMessage, setMessageRead } from "./site-messages";
 
 setupTestDatabase();
 
@@ -117,5 +117,43 @@ describe("clientIp", () => {
     expect(clientIp(new Headers({ "x-forwarded-for": "203.0.113.7, 10.0.0.1" }))).toBe("203.0.113.7");
     expect(clientIp(new Headers({ "x-real-ip": "203.0.113.8" }))).toBe("203.0.113.8");
     expect(clientIp(new Headers())).toBe("unknown");
+  });
+});
+
+describe("the owner's inbox", () => {
+  const message = { kind: "table", name: "გიორგი", phone: "599112233", date: "2027-01-10", time: "19:00", guests: 4, ...human };
+
+  it("lists messages newest first and counts the new ones, also when the email failed", async () => {
+    const id = await site();
+    const owner = String((await Website.findById(id).lean())!.userId);
+    await receiveSiteMessage(id, message, "1.1.1.1", { send: async () => Promise.reject(new Error("resend down")) });
+    await receiveSiteMessage(id, { ...message, name: "ანა" }, "1.1.1.1", mailer);
+
+    const { rows, total } = await listOwnerMessages(owner, 1);
+    expect(total).toBe(2);
+    expect(rows.map((m) => m.name)).toEqual(["ანა", "გიორგი"]);
+    expect(rows[1]).toMatchObject({ siteName: "სალონი ნინო", kind: "table", phone: "599112233", date: "2027-01-10", time: "19:00", guests: 4, email: null, read: false });
+    expect(JSON.stringify(rows)).not.toContain("ipHash");
+
+    expect(await countNewMessages(owner)).toBe(2);
+    await setMessageRead(owner, id, rows[0].id, true);
+    expect(await countNewMessages(owner)).toBe(1);
+    await setMessageRead(owner, id, rows[0].id, false);
+    expect(await countNewMessages(owner)).toBe(2);
+  });
+
+  it("never shows or changes another owner's messages", async () => {
+    const id = await site();
+    await receiveSiteMessage(id, message, "1.1.1.1", mailer);
+    const stored = String((await SiteMessage.findOne().lean())!._id);
+    const stranger = String(new Types.ObjectId());
+    const own = await Website.create({ userId: stranger, businessName: "სხვა", businessType: "cafe" });
+
+    expect(await listOwnerMessages(stranger, 1)).toMatchObject({ rows: [], total: 0 });
+    expect(await countNewMessages(stranger)).toBe(0);
+    await expect(setMessageRead(stranger, id, stored, true)).rejects.toMatchObject({ code: "not_found" });
+    // Naming a website of one's own does not open someone else's message.
+    await expect(setMessageRead(stranger, String(own._id), stored, true)).rejects.toMatchObject({ code: "not_found" });
+    expect((await SiteMessage.findOne().lean())!.readAt).toBeNull();
   });
 });

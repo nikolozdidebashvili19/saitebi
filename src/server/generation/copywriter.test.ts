@@ -3,7 +3,7 @@ import { z } from "zod";
 import { ClaudeCopywriter, CopyError } from "./copywriter";
 
 const schema = z.object({ seo: z.object({ title: z.object({ ka: z.string() }) }) });
-const request = { schema, userMessage: "data", model: "claude-opus-5-5", effort: "medium" as const, maxTokens: 16000 };
+const request = { schema, userMessage: "data", model: "claude-opus-5-5", effort: "medium" as const, maxTokens: 16000, signal: new AbortController().signal };
 
 /** Fake Anthropic API: returns a canned message and records what was sent. No network, no key. */
 function fakeApi(message: { text?: string; stop_reason?: string; status?: number }) {
@@ -73,5 +73,16 @@ describe("ClaudeCopywriter", () => {
     expect(auth).toMatchObject({ code: "ai_unavailable" });
     const bad = await fakeApi({ status: 400 }).writer.write(request).catch((e: unknown) => e);
     expect(bad).toMatchObject({ code: "provider_error" });
+  });
+
+  it("stops when the time for the request is up, without trying again", async () => {
+    let calls = 0;
+    const silent = ((_url: unknown, init?: RequestInit) => {
+      calls++;
+      return new Promise((_, reject) => init?.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))));
+    }) as typeof fetch;
+    const writer = new ClaudeCopywriter("test-key", { fetch: silent });
+    await expect(writer.write({ ...request, signal: AbortSignal.timeout(50) })).rejects.toMatchObject({ code: "timed_out" });
+    expect(calls).toBe(1);
   });
 });

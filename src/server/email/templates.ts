@@ -156,7 +156,7 @@ export function siteMessageEmail(recipient: Recipient, input: SiteMessageEmailIn
     ),
     body: format(input.kind === "booked" ? t.emails.bookedIntro : t.emails.messageIntro, { site: input.siteName }),
     details: rows.filter((r): r is [string, string | number] => r[1] !== undefined && r[1] !== "").map(([k, v]) => [k, String(v)]),
-    button: input.kind === "booked" ? t.emails.openBookings : t.emails.openDashboard,
+    button: input.kind === "booked" ? t.emails.openBookings : t.emails.openMessages,
     url: input.dashboardUrl,
     footer: input.kind === "booked" ? t.emails.bookedHint : t.emails.replyHint,
   });

@@ -3,13 +3,15 @@ import { createHash } from "node:crypto";
 import { Types, type Model } from "mongoose";
 import { getServerEnv } from "@/lib/env";
 import { siteMessageSchema } from "@/lib/validation/site-message";
-import { SiteMessage } from "@/models/site-message";
+import { SiteMessage, type SiteMessageDoc } from "@/models/site-message";
 import { User } from "@/models/user";
 import { Website } from "@/models/website";
+import { pageOf, type Page } from "@/server/admin/list";
 import { ApiError, parseWith } from "@/server/api";
 import { getMailer, type Mailer } from "@/server/email/mailer";
 import { siteMessageEmail } from "@/server/email/templates";
 import { isOnline } from "@/server/published-site";
+import { getOwnedWebsite, toObjectId } from "@/server/websites";
 
 /** Submissions faster than this are treated as bots. */
 const MIN_FILL_MS = 2000;
@@ -80,10 +82,71 @@ export async function receiveSiteMessage(
   // The message is saved either way; a failed email must not lose it or fail the visitor.
   const owner = await User.findById(site.userId, { email: 1, name: 1, locale: 1 }).lean();
   if (owner) {
-    const dashboardUrl = `${getServerEnv().BETTER_AUTH_URL}/dashboard/sites/${websiteId}`;
+    const dashboardUrl = `${getServerEnv().BETTER_AUTH_URL}/dashboard/messages`;
     await mailer
       .send(siteMessageEmail(owner, { siteName: site.businessName, kind: data.kind, fields, dashboardUrl }))
       .catch((error: unknown) => console.error(`Could not email the owner of website ${websiteId}`, error));
   }
   return "stored";
+}
+
+// ------------------------------------------------------------------ owner
+
+export interface InboxMessage {
+  id: string;
+  websiteId: string;
+  siteName: string;
+  kind: SiteMessageDoc["kind"];
+  name: string;
+  phone: string | null;
+  email: string | null;
+  message: string | null;
+  date: string | null;
+  time: string | null;
+  guests: number | null;
+  service: string | null;
+  sentAt: string;
+  read: boolean;
+}
+
+async function siteNames(userId: string): Promise<Map<string, string>> {
+  const sites = await Website.find({ userId: toObjectId(userId) }, { businessName: 1 }).lean();
+  return new Map(sites.map((s) => [String(s._id), s.businessName]));
+}
+
+const ofSites = (names: Map<string, string>) => ({ websiteId: { $in: [...names.keys()].map(toObjectId) } });
+
+/** One page of the messages sent to any of the owner's websites, newest first. */
+export async function listOwnerMessages(userId: string, page: number): Promise<Page<InboxMessage>> {
+  const names = await siteNames(userId);
+  const { docs, info } = await pageOf(SiteMessage, ofSites(names), page);
+  return {
+    ...info,
+    rows: docs.map((m) => ({
+      id: String(m._id),
+      websiteId: String(m.websiteId),
+      siteName: names.get(String(m.websiteId)) ?? "",
+      kind: m.kind,
+      name: m.name,
+      phone: m.phone ?? null,
+      email: m.email ?? null,
+      message: m.message ?? null,
+      date: m.date ?? null,
+      time: m.time ?? null,
+      guests: m.guests ?? null,
+      service: m.service ?? null,
+      sentAt: m.createdAt.toISOString(),
+      read: Boolean(m.readAt),
+    })),
+  };
+}
+
+export async function countNewMessages(userId: string): Promise<number> {
+  return SiteMessage.countDocuments({ ...ofSites(await siteNames(userId)), readAt: null });
+}
+
+export async function setMessageRead(userId: string, websiteId: string, messageId: string, read: boolean): Promise<void> {
+  const site = await getOwnedWebsite(userId, websiteId);
+  const result = await SiteMessage.updateOne({ _id: toObjectId(messageId), websiteId: site._id }, { $set: { readAt: read ? new Date() : null } });
+  if (result.matchedCount === 0) throw new ApiError("not_found");
 }

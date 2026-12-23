@@ -12,7 +12,7 @@ import type { SessionUser } from "@/server/access";
 import { setupTestDatabase } from "@/test/mongo";
 import { salonCopy } from "@/test/site-fixtures";
 import { seedTemplates } from "../template-seed";
-import { createWebsite, updateOwnedWebsite } from "../websites";
+import { createWebsite, getOwnedWebsite, updateOwnedWebsite } from "../websites";
 import { CopyError, type CopyRequest, type Copywriter } from "./copywriter";
 import { runGeneration, startGeneration } from "./generate";
 
@@ -129,6 +129,20 @@ describe("generation", () => {
     const id = await readySite();
     await startGeneration(user, id, true);
     await expect(startGeneration(user, id, true)).rejects.toMatchObject({ details: { reason: "already_generating" } });
+  });
+
+  it("lets the owner try again when the server died while building", async () => {
+    const id = await readySite();
+    await startGeneration(user, id, true);
+    expect((await getOwnedWebsite(user.id, id)).status).toBe("generating");
+
+    const longAgo = new Date(Date.now() - 7 * 60_000);
+    await Website.updateOne({ _id: id }, { $set: { "generation.startedAt": longAgo } });
+    await AiUsage.updateOne({ websiteId: id }, { $set: { createdAt: longAgo } }, { timestamps: false, overwriteImmutable: true });
+    expect(await getOwnedWebsite(user.id, id)).toMatchObject({ status: "generation_failed", generation: { phase: null, errorCode: "timed_out" } });
+
+    await generate(id, scripted("ok").writer);
+    expect((await Website.findById(id).lean())!.status).toBe("ready");
   });
 
   it("requires a confirmed email, a finished wizard and a configured AI", async () => {

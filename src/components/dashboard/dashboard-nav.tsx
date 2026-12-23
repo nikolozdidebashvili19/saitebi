@@ -16,6 +16,8 @@ interface NavProps {
   area: "dashboard" | "admin";
   /** Shows the way to the administration; the server checks the right on every page. */
   isAdmin?: boolean;
+  /** Customers' messages the owner has not read yet. */
+  newMessages?: number;
   locale: Locale;
   t: Messages;
 }
@@ -68,9 +70,10 @@ interface NavLink {
   label: string;
   icon: IconName;
   active?: boolean;
+  count?: number;
 }
 
-function dashboardLinks(pathname: string, t: Messages, isAdmin?: boolean): NavLink[] {
+function dashboardLinks(pathname: string, t: Messages, isAdmin?: boolean, newMessages?: number): NavLink[] {
   const nav = t.dashboard.nav;
   const onBookings = /^\/dashboard\/(sites\/[^/]+\/)?bookings$/.test(pathname);
   return [
@@ -81,6 +84,7 @@ function dashboardLinks(pathname: string, t: Messages, isAdmin?: boolean): NavLi
       active: pathname === "/dashboard" || (pathname.startsWith("/dashboard/sites") && !onBookings),
     },
     { href: "/dashboard/bookings", label: t.bookings.title, icon: "calendar", active: onBookings },
+    { href: "/dashboard/messages", label: t.inbox.title, icon: "mail", active: pathname === "/dashboard/messages", count: newMessages },
     { href: "/dashboard/subscriptions", label: nav.subscriptions, icon: "card", active: pathname === "/dashboard/subscriptions" },
     { href: "/dashboard/account", label: nav.account, icon: "user", active: pathname === "/dashboard/account" },
     ...(isAdmin ? [{ href: "/admin", label: t.admin.title, icon: "shield" } as const] : []),
@@ -101,9 +105,9 @@ function adminLinks(pathname: string, t: Messages): NavLink[] {
   ];
 }
 
-function NavContent({ area, isAdmin, locale, t, onNavigate }: NavProps & { onNavigate?: () => void }) {
+function NavContent({ area, isAdmin, newMessages, locale, t, onNavigate }: NavProps & { onNavigate?: () => void }) {
   const pathname = usePathname();
-  const links = area === "admin" ? adminLinks(pathname, t) : dashboardLinks(pathname, t, isAdmin);
+  const links = area === "admin" ? adminLinks(pathname, t) : dashboardLinks(pathname, t, isAdmin, newMessages);
 
   return (
     <>
@@ -120,7 +124,16 @@ function NavContent({ area, isAdmin, locale, t, onNavigate }: NavProps & { onNav
               link.active ? "bg-[#e4e4e9] text-foreground" : "text-muted hover:bg-subtle-strong/60 hover:text-foreground",
             )}
           >
-            <Icon name={link.icon} className="size-5" />
+            {/* The count sits on the icon: beside it, longer Georgian labels leave no room. */}
+            <span className="relative">
+              <Icon name={link.icon} className="size-5" />
+              {link.count ? (
+                <span className="absolute -top-2 -right-2 min-w-4.5 rounded-full bg-accent px-1 text-center text-[11px] leading-4.5 font-semibold text-accent-foreground tabular-nums">
+                  {link.count > 9 ? "9+" : link.count}
+                  <span className="sr-only"> {t.inbox.new}</span>
+                </span>
+              ) : null}
+            </span>
             {link.label}
           </Link>
         ))}

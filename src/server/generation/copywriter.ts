@@ -20,6 +20,7 @@ export interface CopyRequest {
   model: string;
   effort: "low" | "medium" | "high";
   maxTokens: number;
+  signal: AbortSignal;
 }
 
 export interface CopyResult {

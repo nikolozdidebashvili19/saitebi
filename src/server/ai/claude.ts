@@ -6,7 +6,14 @@ import { getServerEnv } from "@/lib/env";
 import { alertOperator } from "@/server/alerts";
 
 /** Why an AI call produced no usable answer. Never a raw provider message. */
-export type AiFailure = "ai_unavailable" | "refused" | "truncated" | "invalid_output" | "provider_error" | "request_too_large";
+export type AiFailure = "ai_unavailable" | "refused" | "truncated" | "invalid_output" | "provider_error" | "timed_out" | "request_too_large";
+
+/**
+ * Time for all the AI work of one request, retries included. Shorter than the
+ * routes' `maxDuration` (300 s), so a slow answer still ends in a recorded
+ * failure instead of the server stopping the request halfway.
+ */
+export const AI_DEADLINE_MS = 270_000;
 
 /** Far above any real website; stops a runaway prompt before it costs anything. */
 const MAX_REQUEST_CHARS = 150_000;
@@ -38,12 +45,14 @@ export interface StructuredCall<S extends z.ZodType> {
   model: string;
   effort: "low" | "medium" | "high";
   maxTokens: number;
+  /** Ends the call when the request's time is up. */
+  signal: AbortSignal;
 }
 
 /** `fetch` is injectable so tests can check the exact request without calling the API. */
 export function createAnthropicClient(apiKey: string, options: { fetch?: typeof fetch } = {}): Anthropic {
-  // Two SDK retries cover transient errors; bounded so a stuck call cannot hold a request.
-  return new Anthropic({ apiKey, timeout: 120_000, maxRetries: 2, fetch: options.fetch });
+  // Two SDK retries cover transient errors. The caller's signal limits them all together.
+  return new Anthropic({ apiKey, timeout: AI_DEADLINE_MS, maxRetries: 2, fetch: options.fetch });
 }
 
 export function getAnthropicApiKey(): string | null {
@@ -86,8 +95,13 @@ export async function structuredCall<S extends z.ZodType>(
       system: [{ type: "text", text: request.system, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: request.userMessage }],
       output_config: { effort: request.effort, format: betaZodOutputFormat(request.schema) },
-    });
+    }, { signal: request.signal });
   } catch (error) {
+    if (request.signal.aborted) {
+      console.error("Claude API answered too slowly");
+      await alertOperator("ai-slow", "The Claude API answers too slowly: AI requests are being stopped");
+      throw new AiCallError("timed_out");
+    }
     if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
       console.error("Claude API credentials rejected", error.status);
       await alertOperator("ai-credentials", "The Claude API refuses the API key: AI is not working", error);

@@ -7,6 +7,7 @@ import { locate } from "@/lib/site/nodes";
 import { Media } from "@/models/media";
 import { assertEmailVerified, type SessionUser } from "@/server/access";
 import {
+  AI_DEADLINE_MS,
   AiCallError,
   createAnthropicClient,
   getAnthropicApiKey,
@@ -123,6 +124,7 @@ export async function proposeAiEdit(
       model: settings.aiGenerationModel,
       effort: settings.aiGenerationEffort,
       maxTokens: settings.aiMaxOutputTokens,
+      signal: AbortSignal.timeout(AI_DEADLINE_MS),
     };
 
     for (let attempt = 1; ; attempt++) {

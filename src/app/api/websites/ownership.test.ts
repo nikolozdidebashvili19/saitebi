@@ -41,6 +41,7 @@ const BODIES: Record<string, object | FormData | null> = {
   "DELETE /bookings/[bookingId]": null,
   "PUT /content": { content: {}, baseRevision: 0 },
   "POST /generate": null,
+  "PATCH /messages/[messageId]": { read: true },
   "GET /media": null,
   "POST /media": photo,
   "PATCH /media/[mediaId]": { alt: "pwned" },
@@ -88,7 +89,7 @@ describe("website routes", () => {
     const media = await Media.create({
       userId: owner, websiteId: site._id, storageKey: "k", url: "u", widths: [640], role: "gallery", mimeType: "image/webp", sizeBytes: 1, width: 640, height: 480, order: 0,
     });
-    const params = Promise.resolve({ id: String(site._id), mediaId: String(media._id), bookingId: oid(), version: "1" });
+    const params = Promise.resolve({ id: String(site._id), mediaId: String(media._id), bookingId: oid(), messageId: oid(), version: "1" });
     const before = JSON.stringify([await Website.find().lean(), await Media.find().lean()]);
 
     for (const [name, handler] of await handlers()) {

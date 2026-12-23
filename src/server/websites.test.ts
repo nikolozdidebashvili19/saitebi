@@ -5,6 +5,7 @@ import { DEFAULT_PLATFORM_SETTINGS, PlatformSettings } from "@/models/platform-s
 import { Template } from "@/models/template";
 import { seedTemplates } from "./template-seed";
 import { toWebsiteDetail } from "./website-dto";
+import { SiteMessage } from "@/models/site-message";
 import { Subscription } from "@/models/subscription";
 import { WebsiteVersion } from "@/models/website-version";
 import { setupTestDatabase } from "@/test/mongo";
@@ -72,17 +73,19 @@ describe("website ownership", () => {
 });
 
 describe("website deletion", () => {
-  it("removes versions and media and returns storage keys", async () => {
+  it("removes versions, media and customers' messages and returns storage keys", async () => {
     const id = await aliceSite();
     const websiteId = new Types.ObjectId(id);
     const userId = new Types.ObjectId(alice);
     await WebsiteVersion.create({ websiteId, userId, versionNumber: 1, content: {}, source: "generation" });
+    await SiteMessage.create({ websiteId, kind: "contact", name: "გიორგი", phone: "599112233", message: "hi", ipHash: "x" });
     await Media.create({ websiteId, userId, storageKey: "sites/a/logo", widths: [640, 1280], url: "https://cdn/x", mimeType: "image/webp", sizeBytes: 10 });
 
     const result = await deleteOwnedWebsite(alice, id);
     expect(result.storageKeys).toEqual(["sites/a/logo/640.webp", "sites/a/logo/1280.webp"]);
     expect(await WebsiteVersion.countDocuments({ websiteId })).toBe(0);
     expect(await Media.countDocuments({ websiteId })).toBe(0);
+    expect(await SiteMessage.countDocuments({ websiteId })).toBe(0);
   });
 
   it("refuses while a subscription is live", async () => {
