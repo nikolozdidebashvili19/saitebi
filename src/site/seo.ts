@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { BusinessType } from "@/lib/domain";
+import { isAllDay } from "@/lib/working-hours";
 import { phoneDigits, text, type RenderContext } from "./render-context";
 
 const SCHEMA_TYPE: Record<BusinessType, string> = {
@@ -69,7 +70,8 @@ export function localBusinessJsonLd(ctx: RenderContext, url?: string): Record<st
         "@type": "OpeningHoursSpecification",
         dayOfWeek: SCHEMA_DAYS[h.day],
         opens: h.open,
-        closes: h.close,
+        // Search engines read 00:00–23:59 as open around the clock.
+        closes: isAllDay(h) ? "23:59" : h.close,
       })),
     }),
     ...((info.socialLinks?.length ?? 0) > 0 && { sameAs: info.socialLinks!.map((l) => l.url) }),

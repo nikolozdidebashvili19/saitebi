@@ -2,28 +2,26 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Icon } from "@/components/ui/icon";
-import { Checkbox, FIELD, Input, Textarea } from "@/components/ui/input";
+import { Input, Textarea } from "@/components/ui/input";
 import type { Messages } from "@/i18n/types";
-import { cn } from "@/lib/cn";
+import { socialUrl } from "@/lib/social-link";
 import { SOCIAL_PLATFORMS } from "@/lib/validation/website";
+import { weekFromSaved, weekToSaved } from "@/lib/working-hours";
 import type { WebsiteDetail } from "@/server/website-dto";
 import { WIZARD_FORM } from "../step-button";
 import { useWizardSave } from "../use-wizard-save";
 import { WithSketch, type Sketch } from "../site-sketch";
 import { WizardNav } from "../wizard-nav";
-
-const DAYS = [0, 1, 2, 3, 4, 5, 6]; // Monday = 0
+import { HoursField } from "./hours-field";
 
 export function InfoStep({ website, sketch, t }: { website: WebsiteDetail; sketch: Sketch; t: Messages }) {
   const { save, targetOf, pending, error, errorFor } = useWizardSave(website.id, "info", t);
   const info = website.businessInfo ?? {};
   const ti = t.wizard.info;
 
-  const savedHours = new Map((info.workingHours ?? []).map((h) => [h.day, h]));
-  const [closed, setClosed] = useState(() => DAYS.map((d) => Boolean(savedHours.get(d)?.closed)));
+  const [week, setWeek] = useState(() => weekFromSaved(info.workingHours ?? []));
   const [typed, setTyped] = useState<Partial<Sketch>>({});
-  // Index in the submitted array -> day, to place server errors on the right row.
-  const [sentDays, setSentDays] = useState<number[]>([]);
+  // The submitted links in order, to place server errors on the right field.
   const [sentPlatforms, setSentPlatforms] = useState<string[]>([]);
 
   function onInput(event: FormEvent<HTMLFormElement>) {
@@ -37,16 +35,8 @@ export function InfoStep({ website, sketch, t }: { website: WebsiteDetail; sketc
     const form = new FormData(event.currentTarget);
     const text = (name: string) => String(form.get(name) ?? "").trim();
 
-    const workingHours = DAYS.flatMap((day) => {
-      const open = text(`open-${day}`);
-      const close = text(`close-${day}`);
-      if (closed[day]) return [{ day, closed: true }];
-      // A day with no times is left out: the owner did not say.
-      return open || close ? [{ day, closed: false, open, close }] : [];
-    });
-    setSentDays(workingHours.map((h) => h.day));
     const socialLinks = SOCIAL_PLATFORMS.flatMap((platform) => {
-      const url = text(`social-${platform}`);
+      const url = socialUrl(platform, text(`social-${platform}`));
       return url ? [{ platform, url }] : [];
     });
     setSentPlatforms(socialLinks.map((l) => l.platform));
@@ -58,18 +48,13 @@ export function InfoStep({ website, sketch, t }: { website: WebsiteDetail; sketc
       phone: text("phone"),
       email: text("email"),
       socialLinks,
-      workingHours,
+      workingHours: weekToSaved(week),
       ...(info.location && { location: info.location }),
     };
     void save({ businessInfo }, targetOf(event));
   }
 
-  const hoursError = (day: number) => {
-    const index = sentDays.indexOf(day);
-    if (index < 0) return undefined;
-    return errorFor(`businessInfo.workingHours.${index}.open`) ?? errorFor(`businessInfo.workingHours.${index}.close`);
-  };
-  const socialUrl = (platform: string) => info.socialLinks?.find((l) => l.platform === platform)?.url;
+  const savedLink = (platform: string) => info.socialLinks?.find((l) => l.platform === platform)?.url;
   const socialError = (platform: string) => {
     const index = sentPlatforms.indexOf(platform);
     return index < 0 ? undefined : errorFor(`businessInfo.socialLinks.${index}.url`);
@@ -102,51 +87,10 @@ export function InfoStep({ website, sketch, t }: { website: WebsiteDetail; sketc
           </div>
         </div>
 
+        {/* Every day of the week is sent, so an error's position is its day. */}
+        <HoursField week={week} onChange={setWeek} errorOf={(day) => errorFor(`businessInfo.workingHours.${day}.close`)} t={t} />
+
         <div className="border-b border-border">
-          <Disclosure title={ti.hoursTitle} open={savedHours.size > 0}>
-            {DAYS.map((day) => {
-              const saved = savedHours.get(day);
-              const dayError = hoursError(day);
-              return (
-                <div key={day} className="flex flex-col gap-1">
-                  <div className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 sm:grid-cols-[140px_auto_1fr]">
-                    <span className="text-sm font-medium">{t.calendar.weekdays[day]}</span>
-                    <Checkbox
-                      label={ti.closed}
-                      checked={closed[day]}
-                      onChange={(e) => setClosed((prev) => prev.map((c, i) => (i === day ? e.target.checked : c)))}
-                    />
-                    <div className="col-span-2 flex items-center gap-2 sm:col-span-1">
-                      <input
-                        type="time"
-                        name={`open-${day}`}
-                        aria-label={`${t.calendar.weekdays[day]} — ${ti.opens}`}
-                        defaultValue={saved?.open ?? ""}
-                        disabled={closed[day]}
-                        aria-invalid={dayError ? true : undefined}
-                        className={cn(FIELD, "h-10 min-w-0 flex-1")}
-                      />
-                      <span className="text-muted">–</span>
-                      <input
-                        type="time"
-                        name={`close-${day}`}
-                        aria-label={`${t.calendar.weekdays[day]} — ${ti.closes}`}
-                        defaultValue={saved?.close ?? ""}
-                        disabled={closed[day]}
-                        aria-invalid={dayError ? true : undefined}
-                        className={cn(FIELD, "h-10 min-w-0 flex-1")}
-                      />
-                    </div>
-                  </div>
-                  {dayError && (
-                    <p role="alert" className="text-sm text-danger">
-                      {dayError}
-                    </p>
-                  )}
-                </div>
-              );
-            })}
-          </Disclosure>
           <Disclosure title={ti.socialsTitle} hint={ti.socialHint} open={Boolean(info.socialLinks?.length)}>
             <div className="grid gap-4 sm:grid-cols-2">
               {SOCIAL_PLATFORMS.map((platform) => (
@@ -154,10 +98,11 @@ export function InfoStep({ website, sketch, t }: { website: WebsiteDetail; sketc
                   key={platform}
                   label={ti.socials[platform]}
                   name={`social-${platform}`}
-                  type="url"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   inputMode="url"
-                  placeholder="https://"
-                  defaultValue={socialUrl(platform) ?? ""}
+                  placeholder={platform === "website" ? "example.ge" : "@yourbusiness"}
+                  defaultValue={savedLink(platform) ?? ""}
                   error={socialError(platform)}
                 />
               ))}

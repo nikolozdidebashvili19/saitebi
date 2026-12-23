@@ -8,11 +8,11 @@ export type FieldKind =
   | "text"
   | "textarea"
   | "price"
-  | "number"
+  | "duration"
   | "checkbox"
   | "period"
-  | "day"
-  | "time"
+  | "days"
+  | "times"
   | "date"
   | "lines"
   | "rating"
@@ -38,8 +38,8 @@ export const LIST_FIELDS: Record<DetailListKey, FieldDef[]> = {
     { name: "name", label: "name", kind: "text", required: true, max: 120, span: 2 },
     { name: "price", label: "price", kind: "price" },
     { name: "description", label: "description", kind: "textarea", max: 400, span: 3 },
-    { name: "durationMinutes", label: "duration", kind: "number" },
-    { name: "priceFrom", label: "priceFrom", kind: "checkbox", span: 2 },
+    { name: "durationMinutes", label: "duration", kind: "duration", span: 2 },
+    { name: "priceFrom", label: "priceFrom", kind: "checkbox" },
     PHOTO,
   ],
   products: [
@@ -64,9 +64,8 @@ export const LIST_FIELDS: Record<DetailListKey, FieldDef[]> = {
   schedule: [
     { name: "name", label: "className", kind: "text", required: true, max: 80, span: 2 },
     { name: "instructor", label: "instructor", kind: "text", max: 80 },
-    { name: "day", label: "day", kind: "day", required: true },
-    { name: "start", label: "start", kind: "time", required: true },
-    { name: "end", label: "end", kind: "time", required: true },
+    { name: "days", label: "days", kind: "days", required: true, span: 3 },
+    { name: "times", label: "start", kind: "times", required: true, span: 2 },
   ],
   team: [
     { name: "name", label: "personName", kind: "text", required: true, max: 80, span: 2 },
@@ -91,6 +90,47 @@ export const LIST_FIELDS: Record<DetailListKey, FieldDef[]> = {
   ],
 };
 
+/** Prices are often typed with the currency. */
+export function parsePrice(typed: string): number {
+  return Number(typed.replace(/₾|ლარი|ლ|gel|\s/gi, "").replace(",", "."));
+}
+
+/** Lengths offered for a service, in minutes. */
+export const DURATIONS = [10, 15, 20, 30, 40, 45, 50, 60, 75, 90, 120, 150, 180, 240, 300, 360, 480];
+
+type SavedClass = BusinessDetails["schedule"][number];
+
+/** A class held at the same time on several days is filled in once. */
+export interface WeeklyClass extends Omit<SavedClass, "day"> {
+  days: number[];
+}
+
+export function weeklyClasses(schedule: SavedClass[]): WeeklyClass[] {
+  const classes = new Map<string, WeeklyClass>();
+  for (const { day, ...entry } of schedule) {
+    const key = [entry.name, entry.instructor, entry.start, entry.end].join("|");
+    const same = classes.get(key);
+    if (same) same.days.push(day);
+    else classes.set(key, { ...entry, days: [day] });
+  }
+  return [...classes.values()];
+}
+
+/** One stored entry for each day of each class. */
+function readSchedule(form: FormData): Record<string, unknown>[] {
+  return form.getAll("schedule").flatMap((id) => {
+    const text = (field: string) => String(form.get(`schedule.${String(id)}.${field}`) ?? "").trim();
+    return form.getAll(`schedule.${String(id)}.days`).map((day, i) => ({
+      id: i === 0 ? id : newItemId(),
+      name: text("name"),
+      instructor: text("instructor"),
+      start: text("start"),
+      end: text("end"),
+      day: Number(day),
+    }));
+  });
+}
+
 /** Converts a submitted form value to what the API expects for the field kind. */
 export function readField(form: FormData, key: string, kind: FieldKind): unknown {
   const raw = form.get(key);
@@ -98,16 +138,15 @@ export function readField(form: FormData, key: string, kind: FieldKind): unknown
   switch (kind) {
     case "checkbox":
       return raw !== null;
-    case "price":
-    case "number":
-    case "rating": {
+    case "price": {
       if (text === "") return "";
-      const n = Number(text.replace(",", "."));
+      const n = parsePrice(text);
       // Send unparseable input as-is so the server reports it instead of dropping it.
       return Number.isFinite(n) ? n : text;
     }
-    case "day":
-      return Number(text);
+    case "duration":
+    case "rating":
+      return text === "" ? "" : Number(text);
     case "lines":
       return text.split("\n").map((l) => l.trim()).filter(Boolean);
     default:
@@ -123,6 +162,10 @@ export function readDetails(form: FormData, forms: readonly DetailForm[], saved:
       details.booking = { instructions: String(form.get("booking.instructions") ?? "").trim() };
       continue;
     }
+    if (list === "schedule") {
+      details.schedule = readSchedule(form);
+      continue;
+    }
     // Every item on the page submits its id under the list's name, in display order.
     details[list] = form.getAll(list).map((id) => {
       const item: Record<string, unknown> = { id };
@@ -136,7 +179,7 @@ export function readDetails(form: FormData, forms: readonly DetailForm[], saved:
 /** Value to pre-fill an input with from a stored item. */
 export function displayValue(item: Record<string, unknown> | undefined, field: FieldDef): string {
   const value = item?.[field.name];
-  if (value === undefined || value === null) return field.kind === "day" ? "0" : "";
+  if (value === undefined || value === null) return "";
   if (Array.isArray(value)) return value.join("\n");
   return String(value);
 }

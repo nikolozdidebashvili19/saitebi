@@ -9,13 +9,14 @@ import type { Messages } from "@/i18n/types";
 import { sendAdminChange } from "./admin-request";
 
 /** A button for a change with consequences: explains them, asks, then sends it. */
-export function ConfirmAction({ label, title, text, url, body, danger, t }: {
+export function ConfirmAction({ label, title, text, url, body, danger, disabled, t }: {
   label: string;
   title: string;
   text: string;
   url: string;
   body: object;
   danger?: boolean;
+  disabled?: boolean;
   t: Messages;
 }) {
   const router = useRouter();
@@ -40,6 +41,7 @@ export function ConfirmAction({ label, title, text, url, body, danger, t }: {
     <>
       <Button
         variant="secondary"
+        disabled={disabled}
         className={danger ? "text-danger" : undefined}
         onClick={() => {
           setError(null);

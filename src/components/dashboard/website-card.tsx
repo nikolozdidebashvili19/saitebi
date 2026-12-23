@@ -58,7 +58,7 @@ function FinishedCard({ site, locale, t }: CardProps) {
           </Link>
         </div>
 
-        <div className="mt-6 mb-8 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+        <div className="mt-6 mb-8 grid gap-x-8 gap-y-4 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
           {usage.map((u) => (
             <Meter key={u.label} label={u.label} used={u.used} limit={u.limit} value={format(td.usage, { used: String(u.used), limit: String(u.limit) })} />
           ))}

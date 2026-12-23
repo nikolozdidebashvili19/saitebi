@@ -1,8 +1,5 @@
-import Link from "next/link";
 import { AuthShell } from "@/components/auth/auth-shell";
-import { FormAlert } from "@/components/auth/form-alert";
-import { ResetPasswordForm } from "@/components/auth/reset-password-form";
-import { buttonClasses } from "@/components/ui/button";
+import { ExpiredLink, ResetPasswordForm } from "@/components/auth/reset-password-form";
 import { getMessages } from "@/i18n/server";
 import { PASSWORD_MIN_LENGTH } from "@/server/auth";
 
@@ -26,12 +23,7 @@ export default async function ResetPasswordPage({ searchParams }: PageProps<"/re
           errors={t.authErrors}
         />
       ) : (
-        <div className="flex flex-col gap-4">
-          <FormAlert tone="error">{t.auth.resetInvalid}</FormAlert>
-          <Link href="/forgot-password" className={buttonClasses("secondary", "lg")}>
-            {t.auth.forgotSubmit}
-          </Link>
-        </div>
+        <ExpiredLink t={t.auth} />
       )}
     </AuthShell>
   );

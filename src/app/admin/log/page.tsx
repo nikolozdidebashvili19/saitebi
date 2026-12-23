@@ -69,6 +69,7 @@ function Target({ row }: { row: AuditRow }) {
 }
 
 function settingLabel(field: string, t: Messages): string {
+  if (field === "email") return t.auth.email;
   const fields: Record<string, { label: string }> = t.admin.settings.fields;
   return fields[field]?.label ?? field;
 }

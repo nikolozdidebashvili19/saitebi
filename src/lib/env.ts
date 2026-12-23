@@ -15,6 +15,8 @@ const serverEnvSchema = z.object({
   EMAIL_FROM: optional,
   /** Receives alerts about problems that need a person (src/server/alerts.ts). No alerts when unset. */
   ALERT_EMAIL: z.email().optional(),
+  /** Shown publicly to owners who cannot log in. No support contact is shown when unset. */
+  SUPPORT_EMAIL: z.email().optional(),
   /** Cloudflare R2 (S3-compatible) image storage. In development, files go to public/dev-uploads when unset. */
   R2_ACCOUNT_ID: optional,
   R2_ACCESS_KEY_ID: optional,

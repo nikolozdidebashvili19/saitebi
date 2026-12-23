@@ -1,7 +1,7 @@
 import { formatPrice as formatAmount } from "@/lib/format-price";
 import type { Messages } from "@/i18n/types";
 import type { BusinessType, SiteLocale } from "@/lib/domain";
-import type { Action, LocalizedText, WebsiteContent } from "@/lib/site/content-schema";
+import type { Action, LocalizedText, Theme, WebsiteContent } from "@/lib/site/content-schema";
 import type { BusinessInfoInput } from "@/lib/validation/website";
 
 /** An uploaded image as the renderer needs it. */
@@ -34,6 +34,19 @@ export interface RenderContext {
 export function text(ctx: RenderContext, value: LocalizedText | undefined | null): string {
   if (!value) return "";
   return value[ctx.locale] ?? value[ctx.primary] ?? Object.values(value).find(Boolean) ?? "";
+}
+
+/**
+ * A headline as the theme writes it. The poster face is set in capitals, which in Georgian are
+ * Mtavruli, the letters of shop signs. CSS `text-transform` leaves Georgian as it is, so the text itself changes.
+ */
+export function headline(theme: Pick<Theme, "fonts">, value: string): string {
+  return theme.fonts.heading === "poster_sans" ? value.toUpperCase() : value;
+}
+
+/** Text of a heading, in capitals when the theme asks for them. */
+export function headingText(ctx: RenderContext, value: LocalizedText | undefined | null): string {
+  return headline(ctx.content.theme, text(ctx, value));
 }
 
 /** Digits of a phone number with a leading country code, for tel: and wa.me links. */

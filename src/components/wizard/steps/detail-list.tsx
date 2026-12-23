@@ -1,16 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import { Button, IconButton } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { Checkbox, Input, Select, Textarea } from "@/components/ui/input";
+import { TimeSelect } from "@/components/ui/time-select";
+import { format } from "@/i18n/format";
 import type { Messages } from "@/i18n/types";
+import { toMinutes, toTime } from "@/lib/booking";
 import { cn } from "@/lib/cn";
 import type { MediaRole } from "@/lib/domain";
 import { MEMBERSHIP_PERIODS, type BusinessDetails, type DetailListKey } from "@/lib/validation/details";
 import type { DetailForm } from "@/lib/wizard";
 import type { MediaItem } from "@/server/media";
-import { LIST_FIELDS, displayValue, newItemId, type FieldDef, type FieldKind } from "./detail-fields";
+import { DayChips } from "./day-chips";
+import { DURATIONS, LIST_FIELDS, displayValue, newItemId, weeklyClasses, type FieldDef, type FieldKind } from "./detail-fields";
 import { PhotoSlot, type AddPhoto } from "./photo-slot";
 
 /** Every field but the photo, which has its own place in the item. */
@@ -54,7 +58,7 @@ export function DetailFields({
   return (
     <DetailList
       list={form}
-      saved={details[form]}
+      saved={form === "schedule" ? weeklyClasses(details.schedule) : details[form]}
       photos={photos.filter((p) => p.role === role)}
       onAddPhoto={(file) => onAddPhoto(role, file)}
       onRemove={onRemove}
@@ -83,10 +87,25 @@ function DetailList({
 }) {
   const td = t.wizard.details;
   const [ids, setIds] = useState(() => saved.map((item) => item.id));
+  // Dishes usually come in the same category one after another.
+  const [categories, setCategories] = useState<string[]>([]);
   const photo = LIST_FIELDS[list].find((f) => f.kind === "photo");
+
+  function onAdd(event: MouseEvent<HTMLButtonElement>) {
+    const form = new FormData(event.currentTarget.form!);
+    if (list === "menu") setCategories(ids.map((id) => String(form.get(`menu.${id}.category`) ?? "").trim()).filter(Boolean));
+    setIds((prev) => [...prev, newItemId()]);
+  }
 
   return (
     <>
+      {list === "menu" && (
+        <datalist id="menu-categories">
+          {[...new Set(categories)].map((category) => (
+            <option key={category} value={category} />
+          ))}
+        </datalist>
+      )}
       {ids.length > 0 && (
         <ul className="mb-3 flex flex-col gap-3">
           {ids.map((id, index) => {
@@ -102,7 +121,8 @@ function DetailList({
                       key={field.name}
                       field={field}
                       name={nameOf(field)}
-                      defaultValue={displayValue(item, field)}
+                      item={item}
+                      defaultValue={displayValue(item, field) || (field.name === "category" ? (categories.at(-1) ?? "") : "")}
                       error={errorFor(`details.${list}.${index}.${field.name}`)}
                       t={t}
                     />
@@ -122,7 +142,7 @@ function DetailList({
           })}
         </ul>
       )}
-      <Button variant="secondary" onClick={() => setIds((prev) => [...prev, newItemId()])}>
+      <Button variant="secondary" onClick={onAdd}>
         <Icon name="plus" />
         {td.add[list]}
       </Button>
@@ -133,12 +153,14 @@ function DetailList({
 function DetailField({
   field,
   name,
+  item,
   defaultValue,
   error,
   t,
 }: {
   field: FieldDef & { kind: InputKind };
   name: string;
+  item: Record<string, unknown> | undefined;
   defaultValue: string;
   error: string | undefined;
   t: Messages;
@@ -174,15 +196,31 @@ function DetailField({
           </Select>
         </div>
       );
-    case "day":
+    case "days":
+      return (
+        <div className={wide}>
+          <ClassDays name={name} label={label} saved={(item?.days as number[] | undefined) ?? []} t={t} />
+        </div>
+      );
+    case "times":
+      return (
+        <div className={wide}>
+          <ClassTimes name={name} item={item} t={t} />
+        </div>
+      );
+    case "duration":
       return (
         <div className={wide}>
           <Select {...common} defaultValue={defaultValue}>
-            {t.calendar.weekdays.map((day, i) => (
-              <option key={day} value={i}>
-                {day}
-              </option>
-            ))}
+            <option value="">—</option>
+            {/* A length saved earlier may not be on the list. */}
+            {[...new Set([...DURATIONS, ...(defaultValue ? [Number(defaultValue)] : [])])]
+              .sort((a, b) => a - b)
+              .map((minutes) => (
+                <option key={minutes} value={minutes}>
+                  {[Math.floor(minutes / 60) && format(fields.hours, { n: String(Math.floor(minutes / 60)) }), minutes % 60 && format(fields.minutes, { n: String(minutes % 60) })].filter(Boolean).join(" ")}
+                </option>
+              ))}
           </Select>
         </div>
       );
@@ -200,14 +238,13 @@ function DetailField({
         </div>
       );
     default: {
-      const type = { price: "text", number: "number", time: "time", date: "date", text: "text" }[field.kind];
       return (
         <div className={wide}>
           <Input
             {...common}
-            type={type}
+            type={field.kind === "date" ? "date" : "text"}
             inputMode={field.kind === "price" ? "decimal" : undefined}
-            min={field.kind === "number" ? 1 : undefined}
+            list={field.name === "category" ? "menu-categories" : undefined}
             maxLength={field.max}
             defaultValue={defaultValue}
           />
@@ -215,4 +252,48 @@ function DetailField({
       );
     }
   }
+}
+
+function ClassDays({ name, label, saved, t }: { name: string; label: string; saved: number[]; t: Messages }) {
+  const [days, setDays] = useState(saved);
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="font-medium">{label}</span>
+      <DayChips name={name} label={label} value={days} onChange={setDays} t={t} />
+    </div>
+  );
+}
+
+const LAST_TIME = "23:45";
+
+/** Start and end of a class. Moving the start keeps the length, and the end is always later. */
+function ClassTimes({ name, item, t }: { name: string; item: Record<string, unknown> | undefined; t: Messages }) {
+  const fields = t.wizard.details.fields;
+  const [start, setStart] = useState(String(item?.start ?? "18:00"));
+  const [end, setEnd] = useState(String(item?.end ?? "19:00"));
+
+  function onStart(next: string) {
+    // The day's last quarter leaves no room for an end.
+    const from = next >= LAST_TIME ? "23:30" : next;
+    const until = toMinutes(from) + toMinutes(end) - toMinutes(start);
+    setStart(from);
+    setEnd(toTime(Math.min(until, toMinutes(LAST_TIME))));
+  }
+
+  // Named after the item's own fields: "schedule.<id>.start" and "schedule.<id>.end".
+  const nameOf = (field: string) => name.replace(/times$/, field);
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="font-medium">
+        {fields.start} – {fields.end}
+      </span>
+      <div className="flex items-center gap-2.5">
+        <TimeSelect name={nameOf("start")} label={fields.start} value={start} onChange={onStart} />
+        <span aria-hidden className="text-muted">
+          –
+        </span>
+        <TimeSelect name={nameOf("end")} label={fields.end} value={end} after={start} onChange={setEnd} />
+      </div>
+    </div>
+  );
 }

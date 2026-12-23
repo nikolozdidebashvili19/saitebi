@@ -1,146 +1,182 @@
-import type { ReactNode } from "react";
+import { Icon } from "@/components/ui/icon";
 import { format } from "@/i18n/format";
 import { cn } from "@/lib/cn";
-import { formatDate, formatPrice, text } from "../render-context";
-import { Container, Prose, SectionHeading, SectionShell, SiteImg, type SectionProps as Props } from "../ui";
+import type { ImageRef, SectionOf } from "@/lib/site/content-schema";
+import { formatDate, formatPrice, headingText, text, type RenderContext } from "../render-context";
+import { Heading, PriceLine, Prose, SectionShell, SiteImg, type SectionProps as Props } from "../ui";
+
+/** Wide layouts keep the page's whole width where the theme would set the heading beside them. */
+const fullWidth = (ctx: RenderContext): "top" | undefined => (ctx.content.theme.headings === "side" ? "top" : undefined);
+
+const thumb = (ctx: RenderContext, image: ImageRef | null | undefined) => (
+  <SiteImg ctx={ctx} image={image} sizes="72px" className="s-radius size-18 shrink-0 object-cover" />
+);
 
 export function About({ section, ctx }: Props<"about">) {
   const p = section.props;
   const hasImage = Boolean(p.image && ctx.media[p.image.mediaId]);
-  const variant = hasImage ? section.variant : "text";
+  const variant = hasImage || section.variant === "statement" ? section.variant : "text";
+  const body = text(ctx, p.body);
 
   if (variant === "text") {
     return (
-      <SectionShell id={section.id}>
-        <Container className="max-w-3xl">
-          <h2 className="s-heading mb-8 text-3xl sm:text-4xl">{text(ctx, p.heading)}</h2>
-          <Prose value={text(ctx, p.body)} className="text-lg" />
-        </Container>
+      <SectionShell id={section.id} ctx={ctx} heading={p.heading} layout={ctx.content.theme.headings === "top" ? "side" : undefined}>
+        <Prose value={body} className="text-xl leading-relaxed" />
       </SectionShell>
     );
   }
+  if (variant === "statement") {
+    return (
+      <SectionShell id={section.id} ctx={ctx} heading={p.heading} tone="primary" layout="side">
+        <Prose value={body} className="text-xl leading-relaxed sm:text-2xl" />
+        <SiteImg ctx={ctx} image={p.image} sizes="(min-width: 1024px) 60vw, 100vw" className="s-radius mt-12 aspect-[4/3] w-full object-cover sm:aspect-[16/9]" />
+      </SectionShell>
+    );
+  }
+  // The photo runs to the window's edge on its side; the words keep the page's margin on the other.
+  const right = variant === "image_right";
   return (
-    <SectionShell id={section.id}>
-      <Container className="grid items-center gap-10 md:grid-cols-2 md:gap-16">
-        <SiteImg
-          ctx={ctx}
-          image={p.image}
-          sizes="(min-width: 768px) 50vw, 100vw"
-          className={cn("s-radius aspect-[4/5] w-full object-cover", variant === "image_right" && "md:order-2")}
-        />
-        <div>
-          <h2 className="s-heading mb-8 text-3xl sm:text-4xl">{text(ctx, p.heading)}</h2>
-          <Prose value={text(ctx, p.body)} className="text-lg" />
-        </div>
-      </Container>
-    </SectionShell>
-  );
-}
-
-/** A name … price row, used by service lists and menus. */
-function PriceRow({
-  id,
-  name,
-  description,
-  price,
-  meta,
-  photo,
-}: {
-  id: string;
-  name: string;
-  description?: string;
-  price: string;
-  meta?: string;
-  photo?: ReactNode;
-}) {
-  return (
-    <li data-node-id={id} className="s-border flex items-start gap-5 border-b py-5 last:border-b-0">
-      {photo}
-      <div className="min-w-0 flex-1">
-        <p className="text-lg font-medium">{name}</p>
-        {description && <p className="s-muted mt-1">{description}</p>}
-        {meta && <p className="s-muted mt-1 text-sm">{meta}</p>}
+    <section id={section.id} data-node-id={section.id} className="lg:grid lg:min-h-[42rem] lg:grid-cols-2">
+      <div className={cn("relative max-lg:aspect-[4/3]", right && "lg:order-2")}>
+        <SiteImg ctx={ctx} image={p.image} sizes="(min-width: 1024px) 50vw, 100vw" className="absolute inset-0 size-full object-cover" />
       </div>
-      {price && <p className="shrink-0 text-lg font-semibold whitespace-nowrap tabular-nums">{price}</p>}
-    </li>
+      <div className={cn("flex flex-col justify-center gap-6 px-5 py-[var(--site-space)] sm:px-8", right ? "lg:pr-16 lg:pl-[max(2rem,calc(50vw-38rem))]" : "lg:pr-[max(2rem,calc(50vw-38rem))] lg:pl-16")}>
+        <Heading>{headingText(ctx, p.heading)}</Heading>
+        <Prose value={body} className="text-lg" />
+      </div>
+    </section>
   );
 }
 
 export function Services({ section, ctx }: Props<"services">) {
   const p = section.props;
+  const head = { id: section.id, ctx, heading: p.heading, intro: p.intro };
   const minutes = (n?: number) => (n ? format(ctx.t.site.minutes, { n: String(n) }) : undefined);
 
+  // A price list set in two columns.
   if (section.variant === "list") {
     return (
-      <SectionShell id={section.id}>
-        <Container className="max-w-3xl">
-          <SectionHeading ctx={ctx} heading={p.heading} intro={p.intro} />
-          <ul>
-            {p.items.map((item) => (
-              <PriceRow
-                key={item.id}
-                id={item.id}
-                name={text(ctx, item.name)}
-                description={text(ctx, item.description)}
-                price={formatPrice(ctx, item.price)}
-                meta={minutes(item.durationMinutes)}
-                photo={<SiteImg ctx={ctx} image={item.image} sizes="80px" className="s-radius size-20 shrink-0 object-cover" />}
-              />
-            ))}
-          </ul>
-        </Container>
+      <SectionShell {...head}>
+        <ul className={cn("gap-x-16", ctx.content.theme.headings !== "side" && p.items.length > 4 && "lg:columns-2", "[&>li]:break-inside-avoid")}>
+          {p.items.map((item) => (
+            <PriceLine
+              key={item.id}
+              id={item.id}
+              name={text(ctx, item.name)}
+              description={text(ctx, item.description)}
+              price={formatPrice(ctx, item.price)}
+              meta={minutes(item.durationMinutes)}
+              photo={thumb(ctx, item.image)}
+            />
+          ))}
+        </ul>
       </SectionShell>
     );
   }
 
-  return (
-    <SectionShell id={section.id} tone={section.variant === "cards" ? "surface" : "bg"}>
-      <Container>
-        <SectionHeading ctx={ctx} heading={p.heading} intro={p.intro} />
-        <ul className={cn("grid gap-5 sm:grid-cols-2", section.variant === "cards" ? "lg:grid-cols-3" : "lg:grid-cols-4")}>
+  // Lines as large as headings.
+  if (section.variant === "rows") {
+    return (
+      <SectionShell {...head}>
+        <ul className="border-b border-current">
           {p.items.map((item) => (
-            <li
-              key={item.id}
-              data-node-id={item.id}
-              className={cn(
-                "s-radius flex flex-col gap-2 p-6",
-                section.variant === "cards" ? "bg-[var(--site-bg)]" : "s-border border",
-              )}
-            >
-              <SiteImg ctx={ctx} image={item.image} sizes="(min-width: 1024px) 33vw, 100vw" className="s-radius mb-3 aspect-[4/3] w-full object-cover" />
-              <p className="text-lg font-medium">{text(ctx, item.name)}</p>
-              {item.description && <p className="s-muted">{text(ctx, item.description)}</p>}
-              {(item.price || item.durationMinutes) && (
-                <p className="mt-auto flex items-baseline justify-between gap-3 pt-3">
-                  <span className="text-lg font-semibold tabular-nums">{formatPrice(ctx, item.price)}</span>
-                  <span className="s-muted text-sm">{minutes(item.durationMinutes)}</span>
+            <li key={item.id} data-node-id={item.id} className="flex items-center gap-5 border-t border-current py-5 sm:gap-8 sm:py-6">
+              <SiteImg ctx={ctx} image={item.image} sizes="112px" className="s-radius size-20 shrink-0 object-cover sm:size-28" />
+              <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-8 gap-y-1">
+                <div className="min-w-0 flex-1 basis-60">
+                  <Heading as="p" size="s-item">
+                    {headingText(ctx, item.name)}
+                  </Heading>
+                  {item.description && <p className="s-muted mt-1.5 max-w-[56ch]">{text(ctx, item.description)}</p>}
+                </div>
+                <p className="flex items-baseline gap-4 whitespace-nowrap tabular-nums">
+                  {item.durationMinutes && <span className="s-muted">{minutes(item.durationMinutes)}</span>}
+                  {item.price && <span className="text-xl font-bold sm:text-2xl">{formatPrice(ctx, item.price)}</span>}
                 </p>
-              )}
+              </div>
             </li>
           ))}
         </ul>
-      </Container>
+      </SectionShell>
+    );
+  }
+
+  // Wide and narrow tiles in turn: a photo with its caption, or a painted tile when there is none.
+  if (section.variant === "cards") {
+    const wide = (i: number) => (i === p.items.length - 1 && i % 2 === 0 ? "sm:col-span-6" : i % 4 === 0 || i % 4 === 3 ? "sm:col-span-4" : "sm:col-span-2");
+    return (
+      <SectionShell {...head} layout={fullWidth(ctx)}>
+        <ul className="grid gap-x-4 gap-y-8 sm:grid-cols-6 sm:gap-x-5 sm:gap-y-10">
+          {p.items.map((item, i) => {
+            const hasPhoto = Boolean(item.image && ctx.media[item.image.mediaId]);
+            const words = (
+              <>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <p className="s-heading min-w-0 text-xl sm:text-2xl">{headingText(ctx, item.name)}</p>
+                  {item.price && <p className="text-lg font-bold whitespace-nowrap tabular-nums">{formatPrice(ctx, item.price)}</p>}
+                </div>
+                {(item.description || item.durationMinutes) && (
+                  <p className="s-muted mt-1.5 max-w-[52ch]">
+                    {[text(ctx, item.description), minutes(item.durationMinutes)].filter(Boolean).join(" · ")}
+                  </p>
+                )}
+              </>
+            );
+            return (
+              <li key={item.id} data-node-id={item.id} className={cn("min-w-0", wide(i))}>
+                {hasPhoto ? (
+                  <>
+                    <SiteImg ctx={ctx} image={item.image} sizes="(min-width: 640px) 66vw, 100vw" className="s-radius mb-4 h-64 w-full object-cover sm:h-80" />
+                    {words}
+                  </>
+                ) : (
+                  <div className={cn("s-radius flex h-full min-h-36 flex-col justify-end p-5 sm:min-h-44 sm:p-6", i % 4 === 0 ? "s-primary" : "s-surface")}>{words}</div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </SectionShell>
+    );
+  }
+
+  // A ruled table of prices, the number first.
+  return (
+    <SectionShell {...head}>
+      <ul className={cn("grid gap-x-8 gap-y-9 sm:grid-cols-2", ctx.content.theme.headings !== "side" && "lg:grid-cols-4")}>
+        {p.items.map((item) => (
+          <li key={item.id} data-node-id={item.id} className="flex min-w-0 flex-col border-t-2 border-[var(--site-primary)] pt-4">
+            <SiteImg ctx={ctx} image={item.image} sizes="(min-width: 1024px) 25vw, 50vw" className="s-radius mb-4 aspect-[4/3] w-full object-cover" />
+            <p className="text-lg font-semibold break-words">{text(ctx, item.name)}</p>
+            {item.description && <p className="s-muted mt-1">{text(ctx, item.description)}</p>}
+            {(item.price || item.durationMinutes) && (
+              <p className="mt-auto flex flex-wrap items-baseline gap-x-3 pt-3 tabular-nums">
+                {item.price && <span className="s-heading text-2xl">{formatPrice(ctx, item.price)}</span>}
+                <span className="s-muted">{minutes(item.durationMinutes)}</span>
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
     </SectionShell>
   );
 }
 
 export function Products({ section, ctx }: Props<"products">) {
   const p = section.props;
+  const shelf = section.variant === "cards";
   return (
-    <SectionShell id={section.id} tone="surface">
-      <Container>
-        <SectionHeading ctx={ctx} heading={p.heading} intro={p.intro} />
-        <ul className={cn("grid gap-6 sm:grid-cols-2", section.variant === "grid" ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
-          {p.items.map((item) => (
-            <li key={item.id} data-node-id={item.id} className="flex flex-col gap-2">
-              <SiteImg ctx={ctx} image={item.image} sizes="(min-width: 1024px) 25vw, 50vw" className="s-radius mb-2 aspect-square w-full object-cover" />
-              <p className="font-medium">{text(ctx, item.name)}</p>
-              {item.description && <p className="s-muted text-sm">{text(ctx, item.description)}</p>}
-              {item.price && <p className="font-semibold tabular-nums">{formatPrice(ctx, item.price)}</p>}
-            </li>
-          ))}
-        </ul>
-      </Container>
+    <SectionShell id={section.id} ctx={ctx} heading={p.heading} intro={p.intro} layout={fullWidth(ctx)}>
+      <ul className={cn("grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-6", shelf ? "lg:grid-cols-3" : "lg:grid-cols-4")}>
+        {p.items.map((item) => (
+          <li key={item.id} data-node-id={item.id} className="min-w-0">
+            <SiteImg ctx={ctx} image={item.image} sizes="(min-width: 1024px) 33vw, 50vw" className={cn("s-radius mb-4 w-full object-cover", shelf ? "aspect-[4/5]" : "aspect-square")} />
+            <p className="text-lg font-semibold break-words">{text(ctx, item.name)}</p>
+            {item.price && <p className="tabular-nums">{formatPrice(ctx, item.price)}</p>}
+            {item.description && <p className="s-muted mt-1 text-[0.95rem]">{text(ctx, item.description)}</p>}
+          </li>
+        ))}
+      </ul>
     </SectionShell>
   );
 }
@@ -149,64 +185,71 @@ export function Offers({ section, ctx }: Props<"offers">) {
   const p = section.props;
   const banner = section.variant === "banner";
   return (
-    <SectionShell id={section.id}>
-      <Container>
-        <SectionHeading ctx={ctx} heading={p.heading} />
-        <ul className={cn("grid gap-5", !banner && "sm:grid-cols-2 lg:grid-cols-3")}>
-          {p.items.map((item) => (
-            <li
-              key={item.id}
-              data-node-id={item.id}
-              className={cn(
-                "s-radius flex flex-col gap-2 p-7",
-                banner ? "bg-[var(--site-primary)] text-[var(--site-primary-text)] sm:flex-row sm:items-center sm:justify-between" : "s-surface",
-              )}
-            >
-              <div>
-                <p className="s-heading text-2xl">{text(ctx, item.title)}</p>
-                {item.description && <p className={cn("mt-2", !banner && "s-muted")}>{text(ctx, item.description)}</p>}
-                {item.validUntil && (
-                  <p className={cn("mt-2 text-sm", !banner && "s-muted")}>
-                    {format(ctx.t.site.validUntil, { date: formatDate(ctx, item.validUntil) })}
-                  </p>
-                )}
-              </div>
-              {item.price && <p className="text-2xl font-semibold whitespace-nowrap tabular-nums">{formatPrice(ctx, item.price)}</p>}
-            </li>
-          ))}
-        </ul>
-      </Container>
+    <SectionShell id={section.id} ctx={ctx} heading={p.heading} tone="primary" layout={banner ? "top" : "side"}>
+      <ul className="border-b border-current">
+        {p.items.map((item) => (
+          <li key={item.id} data-node-id={item.id} className="flex flex-wrap items-baseline justify-between gap-x-10 gap-y-2 border-t border-current py-6">
+            <div className="min-w-0 flex-1 basis-60">
+              <Heading as="p" size={banner ? "s-title" : "s-item"}>
+                {headingText(ctx, item.title)}
+              </Heading>
+              {item.description && <p className="mt-2 max-w-[56ch]">{text(ctx, item.description)}</p>}
+              {item.validUntil && <p className="mt-1 font-semibold">{format(ctx.t.site.validUntil, { date: formatDate(ctx, item.validUntil) })}</p>}
+            </div>
+            {item.price && <p className={cn("s-heading whitespace-nowrap tabular-nums", banner ? "s-title" : "text-2xl sm:text-3xl")}>{formatPrice(ctx, item.price)}</p>}
+          </li>
+        ))}
+      </ul>
     </SectionShell>
+  );
+}
+
+function Dishes({ items, ctx }: { items: SectionOf<"menu">["props"]["categories"][number]["items"]; ctx: RenderContext }) {
+  return (
+    <ul>
+      {items.map((item) => (
+        <PriceLine
+          key={item.id}
+          id={item.id}
+          name={text(ctx, item.name)}
+          description={text(ctx, item.description)}
+          price={formatPrice(ctx, item.price)}
+          photo={thumb(ctx, item.image)}
+        />
+      ))}
+    </ul>
   );
 }
 
 export function Menu({ section, ctx }: Props<"menu">) {
   const p = section.props;
-  const cards = section.variant === "cards";
+  const head = { id: section.id, ctx, heading: p.heading, intro: p.intro, layout: fullWidth(ctx) };
+
+  // The name of each course stays in view beside its dishes.
+  if (section.variant === "board") {
+    return (
+      <SectionShell {...head}>
+        {p.categories.map((category) => (
+          <div key={category.id} data-node-id={category.id} className="grid gap-x-16 gap-y-3 border-t border-current py-8 md:grid-cols-[4fr_7fr]">
+            <h3 className="s-heading text-[clamp(1.8rem,3.4vw,3rem)] md:sticky md:top-24 md:self-start">{headingText(ctx, category.name)}</h3>
+            <Dishes items={category.items} ctx={ctx} />
+          </div>
+        ))}
+      </SectionShell>
+    );
+  }
+  // A printed menu: courses follow each other down two columns. "Cards" are sheets lying side by side.
+  const sheets = section.variant === "cards";
   return (
-    <SectionShell id={section.id}>
-      <Container className={cards ? undefined : "max-w-4xl"}>
-        <SectionHeading ctx={ctx} heading={p.heading} intro={p.intro} align={cards ? "start" : "center"} />
-        <div className={cn("grid gap-12", cards && "md:grid-cols-2 md:gap-8")}>
-          {p.categories.map((category) => (
-            <div key={category.id} data-node-id={category.id} className={cn(cards && "s-surface s-radius p-7")}>
-              <h3 className={cn("s-heading mb-2 text-2xl", !cards && "text-center")}>{text(ctx, category.name)}</h3>
-              <ul>
-                {category.items.map((item) => (
-                  <PriceRow
-                    key={item.id}
-                    id={item.id}
-                    name={text(ctx, item.name)}
-                    description={text(ctx, item.description)}
-                    price={formatPrice(ctx, item.price)}
-                    photo={<SiteImg ctx={ctx} image={item.image} sizes="80px" className="s-radius size-20 shrink-0 object-cover" />}
-                  />
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      </Container>
+    <SectionShell {...head}>
+      <div className={cn("gap-x-6 md:columns-2 [&>div]:break-inside-avoid", !sheets && "md:gap-x-16")}>
+        {p.categories.map((category) => (
+          <div key={category.id} data-node-id={category.id} className={cn(sheets ? "s-surface s-radius mb-6 p-6 sm:p-8" : "mb-11")}>
+            <h3 className="s-heading mb-2 text-2xl sm:text-3xl">{headingText(ctx, category.name)}</h3>
+            <Dishes items={category.items} ctx={ctx} />
+          </div>
+        ))}
+      </div>
     </SectionShell>
   );
 }
@@ -214,57 +257,53 @@ export function Menu({ section, ctx }: Props<"menu">) {
 export function Memberships({ section, ctx }: Props<"memberships">) {
   const p = section.props;
   const per = ctx.t.site.perPeriod;
+  const head = { id: section.id, ctx, heading: p.heading, intro: p.intro };
 
   if (section.variant === "table") {
     return (
-      <SectionShell id={section.id}>
-        <Container className="max-w-3xl">
-          <SectionHeading ctx={ctx} heading={p.heading} intro={p.intro} />
-          <ul>
-            {p.plans.map((plan) => (
-              <PriceRow
-                key={plan.id}
-                id={plan.id}
-                name={text(ctx, plan.name)}
-                description={plan.features.map((f) => text(ctx, f)).join(" · ")}
-                price={`${formatPrice(ctx, plan.price)} / ${per[plan.period]}`}
-              />
-            ))}
-          </ul>
-        </Container>
+      <SectionShell {...head}>
+        <ul>
+          {p.plans.map((plan) => (
+            <PriceLine
+              key={plan.id}
+              id={plan.id}
+              name={text(ctx, plan.name)}
+              description={plan.features.map((f) => text(ctx, f)).join(" · ")}
+              price={`${formatPrice(ctx, plan.price)} / ${per[plan.period]}`}
+            />
+          ))}
+        </ul>
       </SectionShell>
     );
   }
+  // Columns of one price board; the plan the owner recommends is painted.
   return (
-    <SectionShell id={section.id} tone="surface">
-      <Container>
-        <SectionHeading ctx={ctx} heading={p.heading} intro={p.intro} align="center" />
-        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {p.plans.map((plan) => (
-            <li
-              key={plan.id}
-              data-node-id={plan.id}
-              className={cn("s-radius flex flex-col gap-4 bg-[var(--site-bg)] p-7", plan.highlighted && "ring-2 ring-[var(--site-primary)]")}
-            >
-              <p className="s-heading text-xl">{text(ctx, plan.name)}</p>
-              <p>
-                <span className="text-4xl font-semibold tabular-nums">{formatPrice(ctx, plan.price)}</span>
-                <span className="s-muted"> / {per[plan.period]}</span>
-              </p>
-              {plan.features.length > 0 && (
-                <ul className="flex flex-col gap-2">
-                  {plan.features.map((f, i) => (
-                    <li key={i} className="flex gap-2">
-                      <span aria-hidden className="text-[var(--site-primary)]">✓</span>
-                      {text(ctx, f)}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          ))}
-        </ul>
-      </Container>
+    <SectionShell {...head} layout={fullWidth(ctx)}>
+      <ul className="grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+        {p.plans.map((plan) => (
+          <li
+            key={plan.id}
+            data-node-id={plan.id}
+            className={cn("s-radius flex flex-col gap-5 p-6 sm:p-7", plan.highlighted ? "s-primary" : "s-surface")}
+          >
+            <p className="s-heading text-2xl sm:text-3xl">{headingText(ctx, plan.name)}</p>
+            {plan.features.length > 0 && (
+              <ul className="flex flex-col gap-2.5">
+                {plan.features.map((f, i) => (
+                  <li key={i} className="flex gap-2.5">
+                    <Icon name="check" className="mt-1 size-4.5" />
+                    {text(ctx, f)}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="mt-auto flex flex-wrap items-baseline gap-x-2 border-t border-current pt-4">
+              <span className="s-heading text-3xl tabular-nums">{formatPrice(ctx, plan.price)}</span>
+              <span>{per[plan.period]}</span>
+            </p>
+          </li>
+        ))}
+      </ul>
     </SectionShell>
   );
 }
@@ -273,56 +312,50 @@ export function Schedule({ section, ctx }: Props<"schedule">) {
   const p = section.props;
   const days = ctx.t.calendar.weekdays;
   const entries = [...p.entries].sort((a, b) => a.day - b.day || a.start.localeCompare(b.start));
+  const byDay = days.map((name, day) => ({ name, entries: entries.filter((e) => e.day === day) })).filter((d) => d.entries.length);
 
   if (section.variant === "by_day") {
-    const byDay = days.map((name, day) => ({ name, entries: entries.filter((e) => e.day === day) })).filter((d) => d.entries.length);
     return (
-      <SectionShell id={section.id}>
-        <Container>
-          <SectionHeading ctx={ctx} heading={p.heading} />
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {byDay.map((day) => (
-              <div key={day.name} className="s-surface s-radius p-5">
-                <h3 className="s-heading mb-3 text-lg">{day.name}</h3>
-                <ul className="flex flex-col gap-3">
-                  {day.entries.map((e) => (
-                    <li key={e.id} data-node-id={e.id}>
-                      <p className="font-medium tabular-nums">
-                        {e.start}–{e.end}
-                      </p>
-                      <p>{text(ctx, e.name)}</p>
-                      {e.instructor && <p className="s-muted text-sm">{e.instructor}</p>}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </Container>
+      <SectionShell id={section.id} ctx={ctx} heading={p.heading} layout={fullWidth(ctx)}>
+        <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+          {byDay.map((day) => (
+            <div key={day.name} className="border-t-2 border-current pt-3">
+              <h3 className="s-heading mb-4 text-xl sm:text-2xl">{day.name}</h3>
+              <ul className="flex flex-col gap-4">
+                {day.entries.map((e) => (
+                  <li key={e.id} data-node-id={e.id}>
+                    <p className="tabular-nums">
+                      {e.start}–{e.end}
+                    </p>
+                    <p className="text-lg font-semibold">{text(ctx, e.name)}</p>
+                    {e.instructor && <p className="s-muted">{e.instructor}</p>}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
       </SectionShell>
     );
   }
   return (
-    <SectionShell id={section.id}>
-      <Container className="max-w-4xl">
-        <SectionHeading ctx={ctx} heading={p.heading} />
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <tbody>
-              {entries.map((e) => (
-                <tr key={e.id} data-node-id={e.id} className="s-border border-b last:border-b-0">
-                  <td className="py-4 pr-6 font-medium whitespace-nowrap">{days[e.day]}</td>
-                  <td className="py-4 pr-6 whitespace-nowrap tabular-nums">
-                    {e.start}–{e.end}
-                  </td>
-                  <td className="py-4 pr-6">{text(ctx, e.name)}</td>
-                  <td className="s-muted py-4">{e.instructor}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+    <SectionShell id={section.id} ctx={ctx} heading={p.heading}>
+      {byDay.map((day) => (
+        <div key={day.name} className="s-border grid gap-x-10 gap-y-3 border-t py-6 sm:grid-cols-[11rem_1fr]">
+          <h3 className="s-heading text-xl">{day.name}</h3>
+          <ul className="flex flex-col gap-3">
+            {day.entries.map((e) => (
+              <li key={e.id} data-node-id={e.id} className="flex flex-wrap items-baseline gap-x-6">
+                <span className="w-28 shrink-0 whitespace-nowrap tabular-nums">
+                  {e.start}–{e.end}
+                </span>
+                <span className="text-lg font-semibold">{text(ctx, e.name)}</span>
+                {e.instructor && <span className="s-muted">{e.instructor}</span>}
+              </li>
+            ))}
+          </ul>
         </div>
-      </Container>
+      ))}
     </SectionShell>
   );
 }

@@ -79,6 +79,9 @@ export const HEADING_FONTS = [
   "modern_sans",
   "friendly_sans",
   "condensed_sans",
+  "poster_sans",
+  "heavy_sans",
+  "heavy_serif",
 ] as const;
 export const BODY_FONTS = ["sans", "serif", "friendly_sans"] as const;
 
@@ -96,6 +99,8 @@ export const themeSchema = z.object({
   fonts: z.object({ heading: z.enum(HEADING_FONTS), body: z.enum(BODY_FONTS) }),
   radius: z.enum(["none", "sm", "md", "lg"]),
   spacing: z.enum(["compact", "comfortable", "spacious"]),
+  /** Where section headings stand: above the content, beside it, or on a painted band. */
+  headings: z.enum(["top", "side", "band"]).default("top"),
   /** Floating contact buttons; numbers come from the business info. */
   floatingActions: z.object({ call: z.boolean(), whatsapp: z.boolean() }),
 });
@@ -121,22 +126,22 @@ function section<T extends string, V extends readonly [string, ...string[]], P e
 
 export const SECTION_VARIANTS = {
   navigation: ["simple", "centered", "split"],
-  hero: ["full_image", "split", "centered", "minimal"],
-  about: ["text", "image_left", "image_right"],
-  services: ["list", "cards", "grid"],
+  hero: ["full_image", "split", "centered", "minimal", "poster", "block", "framed", "awning", "plate", "slant", "printed", "tiles", "arch"],
+  about: ["text", "image_left", "image_right", "statement"],
+  services: ["list", "cards", "grid", "rows"],
   products: ["cards", "grid"],
   offers: ["cards", "banner"],
-  gallery: ["grid", "masonry", "carousel"],
+  gallery: ["grid", "masonry", "carousel", "rows"],
   team: ["cards", "list"],
   reviews: ["cards", "quotes"],
   faq: ["accordion", "two_column"],
-  menu: ["list", "cards"],
+  menu: ["list", "cards", "board"],
   memberships: ["cards", "table"],
   schedule: ["table", "by_day"],
   booking: ["form", "split"],
   contact: ["split", "centered"],
   map: ["full_width", "boxed"],
-  footer: ["simple", "columns"],
+  footer: ["simple", "columns", "block"],
 } as const;
 export type SectionType = keyof typeof SECTION_VARIANTS;
 export const SECTION_TYPES = Object.keys(SECTION_VARIANTS) as SectionType[];

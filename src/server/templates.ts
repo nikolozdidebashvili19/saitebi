@@ -12,7 +12,8 @@ export interface TemplateSummary {
   description: { ka: string; en: string };
   /** Enough of the design to draw a swatch preview in the wizard. */
   theme: TemplateBlueprint["theme"];
-  style: TemplateBlueprint["style"];
+  /** Layout of each section type. */
+  variants: TemplateBlueprint["variants"];
 }
 
 /** Active templates for a business category, in display order. */
@@ -32,7 +33,7 @@ export async function listTemplates(category: BusinessType): Promise<TemplateSum
         name: { ka: t.name.ka, en: t.name.en },
         description: { ka: t.description.ka, en: t.description.en },
         theme: parsed.data.theme,
-        style: parsed.data.style,
+        variants: parsed.data.variants,
       },
     ];
   });

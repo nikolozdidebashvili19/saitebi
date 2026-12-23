@@ -80,7 +80,7 @@ export function EditorHeader({
           </p>
         </div>
 
-        <div className="hidden lg:absolute lg:left-1/2 lg:block lg:-translate-x-1/2">
+        <div className="mr-2 max-lg:hidden xl:absolute xl:left-1/2 xl:mr-0 xl:-translate-x-1/2">
           <Segmented<PickMode>
             label={te.mode.label}
             value={mode}

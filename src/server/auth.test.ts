@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { User } from "@/models/user";
 import { setupTestDatabase } from "@/test/mongo";
 import { createAuth, type Auth } from "./auth";
@@ -157,6 +157,52 @@ describe("password reset", () => {
     ).rejects.toBeTruthy();
     const ok = await auth.api.signInEmail({ body: { email: "reset@example.ge", password: "brand-new-pass-9" } });
     expect(ok.user.email).toBe("reset@example.ge");
+  });
+
+  async function requestToken(target: Auth, email: string) {
+    await target.api.requestPasswordReset({ body: { email, redirectTo: "/reset-password" } });
+    return lastLinkTo(email).pathname.split("/").at(-1)!;
+  }
+
+  it("works once per link and cancels earlier links", async () => {
+    await signUp("once@example.ge");
+    const earlier = await requestToken(auth, "once@example.ge");
+    const token = await requestToken(auth, "once@example.ge");
+    await auth.api.resetPassword({ body: { token, newPassword: "brand-new-pass-9" } });
+    for (const used of [token, earlier]) {
+      await expect(
+        auth.api.resetPassword({ body: { token: used, newPassword: "attacker-pass-9" } }),
+      ).rejects.toMatchObject({ body: { code: "INVALID_TOKEN" } });
+    }
+  });
+
+  it("signs out every device and tells the owner", async () => {
+    await signUp("notice@example.ge", "correct-horse-1", "en");
+    const { headers } = await auth.api.signInEmail({
+      body: { email: "notice@example.ge", password: "correct-horse-1" },
+      returnHeaders: true,
+    });
+    const cookie = headers.get("set-cookie")!.split(";")[0];
+    const token = await requestToken(auth, "notice@example.ge");
+    await auth.api.resetPassword({ body: { token, newPassword: "brand-new-pass-9" } });
+
+    expect(await auth.api.getSession({ headers: new Headers({ cookie }) })).toBeNull();
+    expect(sent.at(-1)).toMatchObject({ to: "notice@example.ge", subject: "Your password was changed" });
+    expect(lastLinkTo("notice@example.ge").pathname).toBe("/forgot-password");
+  });
+
+  it("still changes the password when the notice cannot be sent", async () => {
+    await signUp("nomail@example.ge");
+    const token = await requestToken(auth, "nomail@example.ge");
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const broken = createAuth({
+      db: mongoose.connection.getClient().db(), transaction: false, mailer: { send: async () => { throw new Error("down"); } }, baseURL: "http://localhost:3000", secret: SECRET, nextCookies: false,
+    });
+    await broken.api.resetPassword({ body: { token, newPassword: "brand-new-pass-9" } });
+    expect(logged).toHaveBeenCalled();
+    logged.mockRestore();
+    const ok = await auth.api.signInEmail({ body: { email: "nomail@example.ge", password: "brand-new-pass-9" } });
+    expect(ok.user.email).toBe("nomail@example.ge");
   });
 
   it("does not reveal whether an account exists", async () => {

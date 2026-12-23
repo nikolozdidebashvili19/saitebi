@@ -41,7 +41,8 @@ export default async function WizardStepPage({ params }: PageProps<"/dashboard/s
   ]);
   const template = templates.find((tpl) => tpl.id === website.templateId) ?? null;
   // Until the owner chooses a design, the sketch wears the first one offered.
-  const baseTheme = (template ?? templates[0])?.theme ?? builtInTemplates()[0].blueprint.theme;
+  const fallback = builtInTemplates().find((design) => design.category === website.businessType)!.blueprint;
+  const { theme: baseTheme, variants } = template ?? templates[0] ?? fallback;
   const available = availableFeatures(website.businessType, disabledFeatures);
   const firstVisit = website.selectedFeatures.length === 0;
   const features = firstVisit
@@ -49,6 +50,8 @@ export default async function WizardStepPage({ params }: PageProps<"/dashboard/s
     : (website.selectedFeatures as Feature[]);
   const sketch: Sketch = {
     name: website.businessName,
+    businessType: website.businessType,
+    variants,
     theme: buildTheme(baseTheme, website.designPreferences ?? {}),
     description: website.businessInfo?.shortDescription ?? "",
     phone: website.businessInfo?.phone ?? "",

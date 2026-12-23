@@ -5,28 +5,52 @@
 .s-root {
   background: var(--site-bg);
   color: var(--site-text);
+  caret-color: var(--site-primary);
   font-family: var(--site-body-font);
-  line-height: 1.65;
+  line-height: 1.6;
+  scrollbar-color: var(--site-primary) transparent;
   -webkit-font-smoothing: antialiased;
+}
+.s-root ::selection {
+  background: var(--site-primary);
+  color: var(--site-primary-text);
 }
 
 .s-heading {
   font-family: var(--site-heading-font);
   font-stretch: var(--site-heading-stretch);
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
+  font-weight: var(--site-heading-weight);
+  line-height: 1.2;
+  letter-spacing: var(--site-heading-tracking);
   text-wrap: balance;
+  overflow-wrap: break-word;
 }
-
-/* Small labels. Uppercase only for Latin text: CSS uppercase turns Georgian into Mtavruli. */
-.s-eyebrow {
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+/* Georgian words are long: a heading shrinks until its longest one fits the space around it. */
+.s-fit {
+  width: 100%;
+  container-type: inline-size;
 }
-.s-eyebrow:lang(en) {
-  text-transform: uppercase;
+.s-fit > * {
+  --fit: calc(100cqi / (var(--longest-word) * var(--site-heading-letter)));
+}
+/* Section headings. */
+.s-title {
+  font-size: min(var(--site-title), var(--fit, 100vw));
+  line-height: calc(var(--site-heading-leading) + 0.04);
+}
+/* The name of one thing in a list, where names are set as large as headings. */
+.s-item {
+  font-size: min(clamp(1.6rem, 3.2vw, 2.75rem), var(--fit, 100vw));
+}
+/* The largest type on the page: the opening line, the name in the footer. */
+.s-display {
+  font-size: min(var(--site-display), var(--fit, 100vw));
+  line-height: var(--site-heading-leading);
+}
+/* Beside a photo or a list there is less room for it. */
+.s-display-half {
+  font-size: min(var(--site-display), clamp(2.5rem, 4.9vw, 4.75rem), var(--fit, 100vw));
+  line-height: var(--site-heading-leading);
 }
 
 .s-muted {
@@ -34,6 +58,31 @@
 }
 .s-surface {
   background: var(--site-surface);
+}
+/* A block in the main color. Quiet text and lines are mixed from its own colors, and buttons swap theirs. */
+.s-primary {
+  --site-border: color-mix(in srgb, var(--site-primary-text) 32%, var(--site-primary));
+  background: var(--site-primary);
+  color: var(--site-primary-text);
+}
+.s-primary .s-muted {
+  color: inherit;
+}
+.s-primary .s-btn-primary {
+  background: var(--site-primary-text);
+  color: var(--site-primary);
+}
+/* A panel in the page color opened from such a block. */
+.s-primary .s-panel .s-btn-primary {
+  background: var(--site-primary);
+  color: var(--site-primary-text);
+}
+.s-primary :is(a, summary):focus-visible {
+  outline-color: currentColor;
+}
+.s-primary ::selection {
+  background: var(--site-primary-text);
+  color: var(--site-primary);
 }
 .s-border {
   border-color: var(--site-border);
@@ -43,6 +92,8 @@
 }
 .s-section {
   padding-block: var(--site-space);
+}
+.s-root [id] {
   scroll-margin-top: 4.5rem;
 }
 
@@ -51,41 +102,46 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-height: 2.875rem;
-  padding: 0.7rem 1.35rem;
+  min-height: 3rem;
+  padding: 0.75rem 1.5rem;
   border-radius: var(--site-radius);
   font-weight: 600;
   line-height: 1.2;
   text-align: center;
-  transition: opacity 0.15s ease, background-color 0.15s ease;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.s-btn:active {
+  transform: translateY(1px);
 }
 .s-btn:focus-visible,
 .s-input:focus-visible,
-.s-root a:focus-visible,
-.s-root summary:focus-visible {
+.s-root :is(a, summary, ul):focus-visible {
   outline: 2px solid var(--site-primary);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 .s-btn-primary {
   background: var(--site-primary);
   color: var(--site-primary-text);
 }
-.s-btn-primary:hover {
-  opacity: 0.9;
+.s-btn-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--site-primary) 86%, var(--site-text));
+}
+.s-primary .s-btn-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--site-primary-text) 88%, var(--site-primary));
 }
 .s-btn-secondary {
-  border: 1px solid currentColor;
+  box-shadow: inset 0 0 0 1.5px currentColor;
 }
 .s-btn-secondary:hover {
-  background: color-mix(in srgb, currentColor 8%, transparent);
+  background: color-mix(in srgb, currentColor 10%, transparent);
 }
 
 .s-input {
   width: 100%;
-  min-height: 2.875rem;
-  padding: 0.6rem 0.85rem;
-  border: 1px solid var(--site-border);
-  border-radius: var(--site-radius);
+  min-height: 3rem;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--site-text) 45%, var(--site-bg));
+  border-radius: min(var(--site-radius), 12px);
   background: var(--site-bg);
   color: var(--site-text);
 }
@@ -95,8 +151,10 @@
 
 .s-underline {
   text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
-  text-underline-offset: 0.2em;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  transition: text-decoration-color 0.2s ease;
 }
 .s-underline:hover {
   text-decoration-color: currentColor;
@@ -104,7 +162,17 @@
 
 /* Prose written by the owner or the AI: keep paragraphs and line breaks. */
 .s-prose {
+  max-width: 68ch;
   white-space: pre-line;
+  text-wrap: pretty;
+}
+
+/* The line between a name and its price. */
+.s-leader {
+  flex: 1;
+  min-width: 1.5rem;
+  border-bottom: 1px dotted currentColor;
+  opacity: 0.55;
 }
 
 .s-details > summary {
@@ -114,14 +182,30 @@
 .s-details > summary::-webkit-details-marker {
   display: none;
 }
-.s-details[open] .s-chevron {
+.s-details[open] > summary .s-chevron {
   transform: rotate(180deg);
 }
 .s-chevron {
-  transition: transform 0.2s ease;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* The one moving moment of a page: its first photo opens like a shutter. */
+.s-reveal {
+  animation: s-reveal 1.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes s-reveal {
+  from {
+    clip-path: inset(0 0 22% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .s-reveal {
+    animation: none;
+  }
   .s-root * {
     transition: none !important;
     scroll-behavior: auto !important;

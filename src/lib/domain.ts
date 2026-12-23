@@ -90,6 +90,7 @@ export const AI_USAGE_STATUSES = ["reserved", "succeeded", "failed"] as const;
 export const ADMIN_ACTIONS = [
   "user_suspended",
   "user_restored",
+  "user_email_changed",
   "admin_granted",
   "admin_revoked",
   "website_suspended",

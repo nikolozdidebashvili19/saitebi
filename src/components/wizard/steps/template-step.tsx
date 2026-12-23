@@ -10,6 +10,7 @@ import type { WebsiteDetail } from "@/server/website-dto";
 import { SITE_FONT_VARIABLES } from "@/site/fonts";
 import { WIZARD_FORM } from "../step-button";
 import { sampleItems } from "../sample-items";
+import { templateExample } from "../template-example";
 import { useWizardSave } from "../use-wizard-save";
 import { WizardNav } from "../wizard-nav";
 import { TemplateSample } from "./template-sample";
@@ -33,7 +34,7 @@ export function TemplateStep({
     templates.some((tpl) => tpl.id === website.templateId) ? website.templateId : null,
   );
   const [missing, setMissing] = useState(false);
-  const sample = sampleItems(website.details, 3);
+  const ownItems = sampleItems(website.details, 3);
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -52,6 +53,7 @@ export function TemplateStep({
         <div className="grid gap-x-6.5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
           {templates.map((tpl) => {
             const checked = selected === tpl.id;
+            const example = templateExample(website.businessType, tpl.variants.hero, t);
             return (
               <label key={tpl.id} className="group relative flex cursor-pointer flex-col gap-3.5">
                 <input
@@ -72,7 +74,7 @@ export function TemplateStep({
                     checked ? "ring-3 ring-accent" : "ring-1 ring-border group-hover:shadow-floating",
                   )}
                 >
-                  <TemplateSample template={tpl} name={website.businessName} coverUrl={coverUrl} sample={sample} locale={locale} t={t} />
+                  <TemplateSample template={tpl} name={website.businessName} coverUrl={coverUrl ?? example.photo} sample={ownItems ?? example.sample} locale={locale} t={t} />
                 </div>
                 <div>
                   <p className="flex flex-wrap items-center justify-between gap-x-3">
@@ -90,6 +92,7 @@ export function TemplateStep({
             );
           })}
         </div>
+        {!(coverUrl && ownItems) && <p className="mt-8 text-muted">{t.wizard.template.exampleNote}</p>}
       </fieldset>
       <WizardNav
         back={{ websiteId: website.id, step: "photos" }}

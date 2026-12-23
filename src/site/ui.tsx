@@ -1,53 +1,99 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/cn";
-import type { Action, ImageRef, SectionOf, SectionType } from "@/lib/site/content-schema";
-import { actionHref, text, type RenderContext } from "./render-context";
+import type { Action, ImageRef, LocalizedText, SectionOf, SectionType, Theme } from "@/lib/site/content-schema";
+import { actionHref, headingText, text, type RenderContext } from "./render-context";
 
 /** Props of every section component. */
 export type SectionProps<T extends SectionType> = { section: SectionOf<T>; ctx: RenderContext };
 
 export function Container({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cn("mx-auto w-full max-w-6xl px-5 sm:px-8", className)}>{children}</div>;
+  return <div className={cn("mx-auto w-full max-w-7xl px-5 sm:px-8", className)}>{children}</div>;
 }
 
-/** Outer frame of every section: anchor id, editor node id, spacing and background. */
-export function SectionShell({
-  id,
-  tone = "bg",
-  className,
-  children,
-}: {
-  id: string;
-  tone?: "bg" | "surface";
-  className?: string;
-  children: ReactNode;
-}) {
+/** A large heading, set small enough that its longest word stays whole. */
+export function Heading({ as: Tag = "h2", size = "s-title", className, children }: { as?: "h1" | "h2" | "p"; size?: string; className?: string; children: string }) {
+  const longest = Math.max(1, ...children.split(/[\s-]+/).map((word) => word.length));
   return (
-    <section id={id} data-node-id={id} className={cn("s-section", tone === "surface" && "s-surface", className)}>
-      {children}
-    </section>
+    <div className={cn("s-fit", className)}>
+      <Tag className={cn("s-heading", size)} style={{ "--longest-word": longest } as CSSProperties}>
+        {children}
+      </Tag>
+    </div>
   );
 }
 
-export function SectionHeading({
+/**
+ * Outer frame of a content section: anchor and editor id, spacing, and the heading where the
+ * theme puts it — above the content, beside it, or on a painted band across the page.
+ */
+export function SectionShell({
+  id,
   ctx,
   heading,
   intro,
-  align = "start",
+  tone = "bg",
+  layout = ctx.content.theme.headings,
+  children,
 }: {
+  id: string;
   ctx: RenderContext;
-  heading: Parameters<typeof text>[1];
-  intro?: Parameters<typeof text>[1];
-  align?: "start" | "center";
+  heading?: LocalizedText;
+  intro?: LocalizedText;
+  tone?: "bg" | "surface" | "primary";
+  /** For content that needs the page's whole width or a heading of its own beside it. */
+  layout?: Theme["headings"];
+  children: ReactNode;
 }) {
-  const h = text(ctx, heading);
+  const h = headingText(ctx, heading);
   const i = text(ctx, intro);
-  if (!h && !i) return null;
+  const title = h && <Heading>{h}</Heading>;
+  const lead = i && <p className="s-muted max-w-[60ch] text-lg">{i}</p>;
+  const wall = tone === "surface" ? "s-surface" : tone === "primary" ? "s-primary" : undefined;
+  const frame = { id, "data-node-id": id };
+
+  if (!h && !i) {
+    return (
+      <section {...frame} className={cn("s-section", wall)}>
+        <Container>{children}</Container>
+      </section>
+    );
+  }
+  if (layout === "band" && tone !== "primary") {
+    return (
+      <section {...frame}>
+        <div className="s-surface py-8 sm:py-11">
+          <Container className="grid gap-x-16 gap-y-3 lg:grid-cols-[7fr_5fr] lg:items-end">
+            {title}
+            {lead}
+          </Container>
+        </div>
+        <Container className="pt-9 pb-[var(--site-space)] sm:pt-14">{children}</Container>
+      </section>
+    );
+  }
+  if (layout === "side") {
+    return (
+      <section {...frame} className={cn("s-section", wall)}>
+        <Container className="grid gap-x-16 gap-y-9 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)]">
+          <div className="flex flex-col gap-4 lg:sticky lg:top-28 lg:self-start">
+            {title}
+            {lead}
+          </div>
+          <div className="min-w-0">{children}</div>
+        </Container>
+      </section>
+    );
+  }
   return (
-    <div className={cn("mb-10 max-w-2xl sm:mb-14", align === "center" && "mx-auto text-center")}>
-      {h && <h2 className="s-heading text-3xl sm:text-4xl">{h}</h2>}
-      {i && <p className="s-muted mt-4 text-lg">{i}</p>}
-    </div>
+    <section {...frame} className={cn("s-section", wall)}>
+      <Container>
+        <div className="mb-9 grid gap-x-16 gap-y-4 sm:mb-14 lg:grid-cols-[7fr_5fr] lg:items-end">
+          {title}
+          {lead}
+        </div>
+        {children}
+      </Container>
+    </section>
   );
 }
 
@@ -82,7 +128,7 @@ export function SiteImg({
       alt={text(ctx, image?.alt) || media.alt || ""}
       loading={eager ? "eager" : "lazy"}
       fetchPriority={eager ? "high" : undefined}
-      decoding="async"
+      decoding={eager ? "sync" : "async"}
       className={className}
     />
   );
@@ -125,5 +171,46 @@ export function Prose({ value, className }: { value: string; className?: string 
         </p>
       ))}
     </div>
+  );
+}
+
+/** A name … price line with details under it, used by services, menus and plans. */
+export function PriceLine({
+  id,
+  name,
+  price,
+  description,
+  meta,
+  photo,
+}: {
+  id: string;
+  name: string;
+  price: string;
+  description?: string;
+  meta?: string;
+  photo?: ReactNode;
+}) {
+  return (
+    <li data-node-id={id} className="flex gap-4 py-3.5">
+      {photo}
+      <div className="min-w-0 flex-1">
+        <p className="flex items-baseline gap-2.5 text-lg">
+          <span className="min-w-0 font-medium break-words">{name}</span>
+          {price && (
+            <>
+              <span aria-hidden className="s-leader" />
+              <span className="font-semibold whitespace-nowrap tabular-nums">{price}</span>
+            </>
+          )}
+        </p>
+        {(description || meta) && (
+          <p className="s-muted mt-0.5 max-w-[60ch]">
+            {description}
+            {description && meta && " · "}
+            {meta && <span className="whitespace-nowrap tabular-nums">{meta}</span>}
+          </p>
+        )}
+      </div>
+    </li>
   );
 }

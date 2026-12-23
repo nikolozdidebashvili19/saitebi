@@ -72,13 +72,15 @@ interface NavLink {
 
 function dashboardLinks(pathname: string, t: Messages, isAdmin?: boolean): NavLink[] {
   const nav = t.dashboard.nav;
+  const onBookings = /^\/dashboard\/(sites\/[^/]+\/)?bookings$/.test(pathname);
   return [
     {
       href: "/dashboard",
       label: nav.websites,
       icon: "website",
-      active: pathname === "/dashboard" || pathname.startsWith("/dashboard/sites"),
+      active: pathname === "/dashboard" || (pathname.startsWith("/dashboard/sites") && !onBookings),
     },
+    { href: "/dashboard/bookings", label: t.bookings.title, icon: "calendar", active: onBookings },
     { href: "/dashboard/subscriptions", label: nav.subscriptions, icon: "card", active: pathname === "/dashboard/subscriptions" },
     { href: "/dashboard/account", label: nav.account, icon: "user", active: pathname === "/dashboard/account" },
     ...(isAdmin ? [{ href: "/admin", label: t.admin.title, icon: "shield" } as const] : []),

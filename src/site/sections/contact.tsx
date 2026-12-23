@@ -1,9 +1,11 @@
+import type { ReactNode } from "react";
 import { hasOpeningHours } from "@/lib/booking";
 import { cn } from "@/lib/cn";
-import { phoneDigits, text, type RenderContext } from "../render-context";
+import { isAllDay } from "@/lib/working-hours";
+import { headline, phoneDigits, text, type RenderContext } from "../render-context";
 import { BookingForm } from "../booking-form";
 import { SiteForm } from "../site-form";
-import { Container, Prose, SectionHeading, SectionShell, SiteImg, type SectionProps as Props } from "../ui";
+import { Container, Heading, Prose, SectionShell, SiteImg, type SectionProps as Props } from "../ui";
 
 function bookableServices(ctx: RenderContext) {
   const items = ctx.content.sections.flatMap((s) => (s.type === "services" ? s.props.items : []));
@@ -54,26 +56,19 @@ export function Booking({ section, ctx }: Props<"booking">) {
   );
   const instructions = text(ctx, p.instructions);
 
-  if (section.variant === "split") {
-    return (
-      <SectionShell id={section.id} tone="surface">
-        <Container className="grid gap-10 md:grid-cols-[2fr_3fr] md:gap-16">
-          <div>
-            <SectionHeading ctx={ctx} heading={p.heading} intro={p.intro} />
-            {instructions && <Prose value={instructions} className="s-muted -mt-4" />}
-          </div>
-          <div className="s-radius min-w-0 bg-[var(--site-bg)] p-6 sm:p-8">{form}</div>
-        </Container>
-      </SectionShell>
-    );
-  }
   return (
-    <SectionShell id={section.id} tone="surface">
-      <Container className="max-w-2xl">
-        <SectionHeading ctx={ctx} heading={p.heading} intro={p.intro} align="center" />
-        {instructions && <Prose value={instructions} className="s-muted mb-8 text-center" />}
+    <SectionShell
+      id={section.id}
+      ctx={ctx}
+      heading={p.heading}
+      intro={p.intro}
+      tone="surface"
+      layout={ctx.content.theme.headings === "band" ? "band" : section.variant === "split" ? "side" : "top"}
+    >
+      <div className="max-w-3xl">
+        {instructions && <Prose value={instructions} className="mb-8 text-lg" />}
         {form}
-      </Container>
+      </div>
     </SectionShell>
   );
 }
@@ -87,7 +82,7 @@ export function OpeningHours({ ctx, className }: { ctx: RenderContext; className
       {hours.map((h) => (
         <div key={h.day} className="contents">
           <dt>{ctx.t.calendar.weekdays[h.day]}</dt>
-          <dd className="tabular-nums">{h.closed ? ctx.t.site.closed : `${h.open}–${h.close}`}</dd>
+          <dd className="tabular-nums">{h.closed ? ctx.t.site.closed : isAllDay(h) ? ctx.t.site.allDay : `${h.open}–${h.close}`}</dd>
         </div>
       ))}
     </dl>
@@ -116,70 +111,46 @@ export function Contact({ section, ctx }: Props<"contact">) {
   const info = ctx.info;
   const ts = ctx.t.site;
 
-  const details = (
-    <div className="flex flex-col gap-7">
-      {show.phone && info.phone && (
-        <div>
-          <p className="s-eyebrow s-muted mb-1">{ts.phone}</p>
-          <a href={`tel:+${phoneDigits(info.phone)}`} className="s-underline text-xl font-medium">
-            {info.phone}
-          </a>
-        </div>
-      )}
-      {show.email && info.email && (
-        <div>
-          <p className="s-eyebrow s-muted mb-1">{ts.email}</p>
-          <a href={`mailto:${info.email}`} className="s-underline text-lg">
-            {info.email}
-          </a>
-        </div>
-      )}
-      {show.address && info.address && (
-        <div>
-          <p className="s-eyebrow s-muted mb-1">{ts.address}</p>
-          <p className="text-lg">{info.address}</p>
-        </div>
-      )}
-      {show.hours && (info.workingHours?.length ?? 0) > 0 && (
-        <div>
-          <p className="s-eyebrow s-muted mb-2">{ts.openingHours}</p>
-          <OpeningHours ctx={ctx} />
-        </div>
-      )}
-      {show.socials && (info.socialLinks?.length ?? 0) > 0 && (
-        <div>
-          <p className="s-eyebrow s-muted mb-2">{ts.followUs}</p>
-          <SocialLinks ctx={ctx} />
-        </div>
-      )}
-    </div>
-  );
-  const form = show.form ? (
-    <div className="s-surface s-radius p-6 sm:p-8">
-      <SiteForm websiteId={ctx.websiteId} kind="contact" disabled={ctx.mode !== "published"} services={[]} t={ts.form} />
-    </div>
-  ) : null;
-
-  if (section.variant === "centered") {
-    return (
-      <SectionShell id={section.id}>
-        <Container className="flex max-w-2xl flex-col items-center gap-10 text-center [&_dl]:mx-auto [&_dl]:text-left [&_ul]:justify-center">
-          <SectionHeading ctx={ctx} heading={p.heading} intro={p.intro} align="center" />
-          {details}
-          {form && <div className="w-full text-left">{form}</div>}
-        </Container>
-      </SectionShell>
-    );
+  const rows: [string, ReactNode][] = [];
+  if (show.phone && info.phone) {
+    rows.push([
+      ts.phone,
+      <a key="phone" href={`tel:+${phoneDigits(info.phone)}`} className="s-underline s-heading text-[clamp(1.6rem,3vw,2.5rem)] whitespace-nowrap tabular-nums">
+        {info.phone}
+      </a>,
+    ]);
   }
-  return (
-    <SectionShell id={section.id}>
-      <Container className={cn("grid gap-12", form && "md:grid-cols-2 md:gap-16")}>
-        <div>
-          <SectionHeading ctx={ctx} heading={p.heading} intro={p.intro} />
-          {details}
+  if (show.address && info.address) rows.push([ts.address, info.address]);
+  if (show.hours && (info.workingHours?.length ?? 0) > 0) rows.push([ts.openingHours, <OpeningHours key="hours" ctx={ctx} />]);
+  if (show.email && info.email) {
+    rows.push([
+      ts.email,
+      <a key="email" href={`mailto:${info.email}`} className="s-underline break-all">
+        {info.email}
+      </a>,
+    ]);
+  }
+  if (show.socials && (info.socialLinks?.length ?? 0) > 0) rows.push([ts.followUs, <SocialLinks key="socials" ctx={ctx} />]);
+
+  const details = (
+    <dl className="s-border min-w-0 border-b">
+      {rows.map(([label, value]) => (
+        <div key={label} className="s-border grid gap-x-8 gap-y-1 border-t py-5 sm:grid-cols-[9rem_minmax(0,1fr)] sm:items-baseline">
+          <dt className="s-muted">{label}</dt>
+          <dd className="text-lg">{value}</dd>
         </div>
+      ))}
+    </dl>
+  );
+  const form = show.form && <SiteForm websiteId={ctx.websiteId} kind="contact" disabled={ctx.mode !== "published"} services={[]} t={ts.form} />;
+
+  // "Centered" keeps everything in one column; "split" sets the form beside the facts.
+  return (
+    <SectionShell id={section.id} ctx={ctx} heading={p.heading} intro={p.intro} layout={form && section.variant === "split" && ctx.content.theme.headings === "side" ? "top" : undefined}>
+      <div className={cn("grid gap-x-16 gap-y-12", section.variant === "centered" ? "max-w-3xl" : form && "lg:grid-cols-2")}>
+        {details}
         {form}
-      </Container>
+      </div>
     </SectionShell>
   );
 }
@@ -195,7 +166,7 @@ export function MapSection({ section, ctx }: Props<"map">) {
       src={`https://maps.google.com/maps?q=${q}&z=15&output=embed`}
       loading="lazy"
       referrerPolicy="no-referrer-when-downgrade"
-      className={cn("h-[380px] w-full border-0", section.variant === "boxed" && "s-radius")}
+      className={cn("h-[26rem] w-full border-0", section.variant === "boxed" && "s-radius")}
     />
   );
   const link = (
@@ -213,12 +184,9 @@ export function MapSection({ section, ctx }: Props<"map">) {
     );
   }
   return (
-    <SectionShell id={section.id}>
-      <Container>
-        <SectionHeading ctx={ctx} heading={section.props.heading} />
-        {frame}
-        {link}
-      </Container>
+    <SectionShell id={section.id} ctx={ctx} heading={section.props.heading} layout={ctx.content.theme.headings === "side" ? "top" : undefined}>
+      {frame}
+      {link}
     </SectionShell>
   );
 }
@@ -228,47 +196,78 @@ export function Footer({ section, ctx }: Props<"footer">) {
   const year = new Date().getFullYear();
   const info = ctx.info;
 
+  const frame = { id: section.id, "data-node-id": section.id };
+  const name = headline(ctx.content.theme, ctx.businessName);
+  const rights = (
+    <p className="text-sm">
+      © {year} {ctx.businessName}. {ctx.t.site.rights}
+    </p>
+  );
+  const reach = (
+    <div className="flex flex-col items-start gap-2">
+      {info.phone && (
+        <a href={`tel:+${phoneDigits(info.phone)}`} className="s-underline font-semibold tabular-nums">
+          {info.phone}
+        </a>
+      )}
+      {info.email && (
+        <a href={`mailto:${info.email}`} className="s-underline break-all">
+          {info.email}
+        </a>
+      )}
+      {info.address && <p>{info.address}</p>}
+    </div>
+  );
+
+  if (section.variant === "block") {
+    return (
+      <footer {...frame} className="s-primary pt-14 pb-8 sm:pt-20">
+        <Container>
+          <div className="grid gap-10 text-lg sm:grid-cols-2 lg:grid-cols-[5fr_4fr_3fr]">
+            <div className="flex flex-col gap-6">
+              {tagline && <p className="max-w-[36ch]">{tagline}</p>}
+              {reach}
+            </div>
+            <OpeningHours ctx={ctx} />
+            <SocialLinks ctx={ctx} className="flex-col" />
+          </div>
+          <Heading as="p" size="s-display" className="mt-16 mb-10 sm:mt-24">
+            {name}
+          </Heading>
+          {rights}
+        </Container>
+      </footer>
+    );
+  }
   if (section.variant === "columns") {
     return (
-      <footer id={section.id} data-node-id={section.id} className="s-surface s-border border-t py-14">
-        <Container className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="lg:col-span-2">
-            <p className="s-heading text-2xl">{ctx.businessName}</p>
-            {tagline && <p className="s-muted mt-3 max-w-sm">{tagline}</p>}
+      <footer {...frame} className="s-surface pt-14 pb-8 sm:pt-20">
+        <Container>
+          <div className="grid gap-x-12 gap-y-10 sm:grid-cols-2 lg:grid-cols-[5fr_4fr_4fr]">
+            <div className="sm:max-lg:col-span-2">
+              <Heading as="p">{name}</Heading>
+              {tagline && <p className="s-muted mt-4 max-w-[36ch]">{tagline}</p>}
+            </div>
+            <div className="flex flex-col gap-5">
+              {reach}
+              <SocialLinks ctx={ctx} />
+            </div>
+            <OpeningHours ctx={ctx} />
           </div>
-          <div className="flex flex-col gap-2 text-sm">
-            {info.phone && (
-              <a href={`tel:+${phoneDigits(info.phone)}`} className="s-underline">
-                {info.phone}
-              </a>
-            )}
-            {info.email && (
-              <a href={`mailto:${info.email}`} className="s-underline">
-                {info.email}
-              </a>
-            )}
-            {info.address && <p className="s-muted">{info.address}</p>}
-            <SocialLinks ctx={ctx} className="mt-2" />
-          </div>
-          <OpeningHours ctx={ctx} className="text-sm" />
-        </Container>
-        <Container className="s-muted mt-12 text-sm">
-          © {year} {ctx.businessName}. {ctx.t.site.rights}
+          <div className="s-muted mt-14">{rights}</div>
         </Container>
       </footer>
     );
   }
   return (
-    <footer id={section.id} data-node-id={section.id} className="s-border border-t py-10">
-      <Container className="flex flex-col gap-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+    <footer {...frame} className="s-border border-t py-10">
+      <Container className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="s-heading text-lg">{ctx.businessName}</p>
-          {tagline && <p className="s-muted">{tagline}</p>}
+          <p className="s-heading text-2xl">{name}</p>
+          {tagline && <p className="s-muted mt-1 max-w-[52ch]">{tagline}</p>}
         </div>
         <SocialLinks ctx={ctx} />
-        <p className="s-muted">
-          © {year} {ctx.businessName}
-        </p>
+        <div className="s-muted">{rights}</div>
       </Container>
     </footer>
   );

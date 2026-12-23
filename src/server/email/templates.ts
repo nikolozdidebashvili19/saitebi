@@ -18,8 +18,8 @@ function layout(params: {
   recipient: Recipient;
   subject: string;
   body: string;
-  button: string;
-  url: string;
+  button?: string;
+  url?: string;
   /** Label/value rows shown under the body (escaped). */
   details?: [string, string][];
   /** Small print at the bottom; defaults to the "ignore if not you" line. */
@@ -29,7 +29,10 @@ function layout(params: {
   const { name } = params.recipient;
   // Anyone can register a stranger's address under any "name"; one with a link in it must not reach their inbox.
   const greeting = name && name.length <= 80 && !/[/:@]|www\.|\.\w{2}/i.test(name) ? format(t.greeting, { name }) : t.greetingNoName;
-  const url = escapeHtml(params.url);
+  const link = params.button && params.url ? { label: params.button, url: params.url } : null;
+  const linkHtml = link
+    ? `<a href="${escapeHtml(link.url)}" style="display:inline-block;background:#6b3fd6;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:12px 20px;border-radius:8px">${escapeHtml(link.label)}</a>`
+    : "";
   const footer = params.footer ?? t.ignore;
   const details = params.details ?? [];
   const detailsHtml = details.length
@@ -47,7 +50,7 @@ function layout(params: {
         <p style="margin:0 0 12px;font-size:15px;line-height:1.6">${escapeHtml(greeting)}</p>
         <p style="margin:0 0 24px;font-size:15px;line-height:1.6">${escapeHtml(params.body)}</p>
         ${detailsHtml}
-        <a href="${url}" style="display:inline-block;background:#6b3fd6;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:12px 20px;border-radius:8px">${escapeHtml(params.button)}</a>
+        ${linkHtml}
         <p style="margin:24px 0 0;font-size:13px;line-height:1.6;color:#6b6b76">${escapeHtml(footer)}</p>
       </td></tr>
     </table>
@@ -55,7 +58,7 @@ function layout(params: {
 </body></html>`;
 
   const detailsText = details.map(([k, v]) => `${k}: ${v}`).join("\n");
-  const text = [greeting, params.body, detailsText, `${params.button}: ${params.url}`, footer].filter(Boolean).join("\n\n");
+  const text = [greeting, params.body, detailsText, link ? `${link.label}: ${link.url}` : "", footer].filter(Boolean).join("\n\n");
   return { to: params.recipient.email, subject: params.subject, html, text };
 }
 
@@ -67,6 +70,24 @@ export function verificationEmail(recipient: Recipient, url: string): EmailMessa
 export function passwordResetEmail(recipient: Recipient, url: string): EmailMessage {
   const t = messagesFor(recipient.locale).emails;
   return layout({ recipient, subject: t.resetSubject, body: t.resetBody, button: t.resetButton, url });
+}
+
+/** Security notice after a reset; the link lets the owner take the account back. */
+export function passwordChangedEmail(recipient: Recipient, url: string): EmailMessage {
+  const t = messagesFor(recipient.locale).emails;
+  return layout({ recipient, subject: t.passwordChangedSubject, body: t.passwordChangedBody, button: t.passwordChangedButton, url, footer: t.passwordChangedHint });
+}
+
+/** Tells the old address that support moved the account to another one, which is not named here. */
+export function emailChangedEmail(recipient: Recipient, supportEmail?: string): EmailMessage {
+  const t = messagesFor(recipient.locale).emails;
+  return layout({
+    recipient,
+    subject: t.emailChangedSubject,
+    body: t.emailChangedBody,
+    ...(supportEmail && { button: t.emailChangedButton, url: `mailto:${supportEmail}` }),
+    footer: t.emailChangedHint,
+  });
 }
 
 /** Sent a few days before the free trial turns into a paid subscription. */

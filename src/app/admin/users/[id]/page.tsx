@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ChangeEmail } from "@/components/admin/change-email";
 import { ConfirmAction } from "@/components/admin/confirm-action";
 import { Facts, PageTitle, Section } from "@/components/admin/parts";
 import { UserBadges } from "@/components/admin/user-badges";
@@ -53,6 +54,11 @@ export default async function UserPage({ params }: PageProps<"/admin/users/[id]"
       <Section title={tu.websitesTitle}>
         <WebsitesTable sites={sites} empty={tu.noWebsites} locale={locale} t={t} />
       </Section>
+      {user.role !== "admin" && (
+        <Section title={tu.emailTitle} text={tu.emailText}>
+          <ChangeEmail key={user.email} userId={id} name={name} t={t} />
+        </Section>
+      )}
       <Section title={tu.accessTitle} text={user.id === admin.id ? tu.own : undefined}>
         {user.id !== admin.id && (
           <div className="flex flex-wrap gap-3">

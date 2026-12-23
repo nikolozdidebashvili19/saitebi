@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { messagesFor } from "@/i18n/dictionaries";
 import { BUSINESS_TYPES, FEATURES } from "@/lib/domain";
 import { CATEGORY_FEATURES, FEATURE_EFFECTS, sanitizeFeatures } from "./catalog";
 import { SECTION_TYPES } from "./content-schema";
-import { themeContrastIssues } from "./contrast";
+import { contrastRatio, themeContrastIssues } from "./contrast";
 import { builtInTemplates, planSite, STYLE_PRESETS } from "./templates";
 
 const templates = builtInTemplates();
@@ -23,9 +24,47 @@ describe("built-in templates", () => {
     }
   });
 
+  it("open every design of a category with a layout of its own", () => {
+    for (const category of BUSINESS_TYPES) {
+      const heroes = templates.filter((t) => t.category === category).map((t) => t.blueprint.variants.hero);
+      expect(new Set(heroes).size, category).toBe(heroes.length);
+    }
+  });
+
+  it("give every category a modern design and kinds of its own, named in both languages", () => {
+    for (const locale of ["ka", "en"] as const) {
+      const names: Record<string, Record<string, { name: string }>> = messagesFor(locale).templateNames;
+      for (const category of BUSINESS_TYPES) {
+        const styles = templates.filter((t) => t.category === category).map((t) => t.style);
+        expect(Object.keys(names[category]).sort(), category).toEqual([...styles].sort());
+        expect(new Set(styles.map((style) => names[category][style].name)).size, category).toBe(styles.length);
+        expect(styles, category).toContain("modern");
+      }
+    }
+  });
+
   it("keep all text readable (WCAG AA)", () => {
     for (const t of templates) {
       expect(themeContrastIssues(t.blueprint.theme.colors), t.key).toEqual([]);
+    }
+  });
+
+  it("keep buttons visible against both backgrounds", () => {
+    for (const { key, blueprint } of templates) {
+      const { primary, background, surface } = blueprint.theme.colors;
+      expect(contrastRatio(primary, background), key).toBeGreaterThanOrEqual(3);
+      expect(contrastRatio(primary, surface), key).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("keep the walls quiet, so only the main color stands out", () => {
+    const strength = (hex: string) => {
+      const channels = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
+      return Math.max(...channels) - Math.min(...channels);
+    };
+    for (const { key, blueprint } of templates) {
+      expect(strength(blueprint.theme.colors.background), key).toBeLessThanOrEqual(30);
+      expect(strength(blueprint.theme.colors.surface), key).toBeLessThanOrEqual(40);
     }
   });
 
@@ -38,7 +77,7 @@ describe("built-in templates", () => {
 
   it("style presets differ in more than color", () => {
     const shapes = Object.values(STYLE_PRESETS).map((p) =>
-      JSON.stringify([p.theme.fonts, p.theme.radius, p.theme.spacing, p.theme.mode, p.variants.hero]),
+      JSON.stringify([p.theme.fonts, p.theme.radius, p.theme.spacing, p.theme.headings, p.variants.hero]),
     );
     expect(new Set(shapes).size).toBe(shapes.length);
   });

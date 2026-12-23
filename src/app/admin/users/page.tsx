@@ -42,7 +42,7 @@ export default async function UsersPage({ searchParams }: PageProps<"/admin/user
               </>
             ),
           },
-          { label: tu.columns.status, cell: (u) => <UserBadges user={u} t={t} /> },
+          { label: tu.columns.status, cell: (u) => <UserBadges user={u} t={t} className="max-md:justify-end" /> },
           { label: tu.columns.websites, cell: (u) => u.websites, numeric: true },
           { label: tu.columns.joined, cell: (u) => formatDate(u.createdAt, locale), numeric: true },
         ]}

@@ -35,11 +35,11 @@ export function DataTable<T>({ label, columns, rows, rowKey, empty }: {
               {columns.map((c, i) => (
                 <td
                   key={c.label}
-                  className={cn("align-middle max-md:flex max-md:justify-between max-md:gap-4 md:px-4 md:py-3", c.numeric && "tabular-nums md:text-right")}
+                  className={cn("align-middle max-md:flex max-md:flex-wrap max-md:justify-between max-md:gap-x-4 max-md:gap-y-1 md:px-4 md:py-3", c.numeric && "tabular-nums md:text-right")}
                 >
                   {/* The first cell names the row and needs no label. */}
                   {i > 0 && <span className="shrink-0 text-sm text-muted md:hidden">{c.label}</span>}
-                  <div className={cn("min-w-0 break-words", i > 0 && "max-md:text-right")}>{c.cell(row)}</div>
+                  <div className={cn("min-w-0 break-words", i > 0 && "max-md:ml-auto max-md:text-right")}>{c.cell(row)}</div>
                 </td>
               ))}
             </tr>

@@ -35,8 +35,8 @@ export function BusinessTypePicker({
                   <BlockArt className="text-muted" />
                 </span>
               )}
-              <span className="px-3.5 pt-3 pb-4">
-                <span className="block font-semibold">{t[type].name}</span>
+              <span className="px-3 pt-3 pb-4 sm:px-3.5">
+                <span className="block font-semibold break-words max-sm:text-[15px]">{t[type].name}</span>
                 <span className="block text-[15px] leading-normal text-muted">{t[type].description}</span>
               </span>
             </label>

@@ -2,11 +2,13 @@
 
 import type { Messages } from "@/i18n/types";
 import type { BusinessInfoInput } from "@/lib/validation/website";
+import { closesNextDay } from "@/lib/working-hours";
 
 type WorkingHours = NonNullable<BusinessInfoInput["workingHours"]>;
 
 /** Bookings occupy whole steps, so two bookings overlap exactly when they share one. */
 const STEP_MINUTES = 15;
+const DAY_MINUTES = 24 * 60;
 /** Customers are offered a start every half hour. */
 const START_EVERY_MINUTES = 30;
 export const BOOKING_DAYS_AHEAD = 30;
@@ -54,7 +56,7 @@ export function georgianNow(now = new Date()): { date: string; minutes: number }
   return { date: local.slice(0, 10), minutes: toMinutes(local.slice(11, 16)) };
 }
 
-function addDays(date: string, days: number): string {
+export function addDays(date: string, days: number): string {
   return new Date(Date.parse(date) + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
@@ -93,7 +95,8 @@ export function openDays({
     const day = hours?.find((h) => h.day === weekday(date));
     if (!day || day.closed || !day.open || !day.close || closedDates.includes(date)) continue;
 
-    const close = toMinutes(day.close);
+    // Late hours are bookable until midnight.
+    const close = closesNextDay(day) ? DAY_MINUTES : toMinutes(day.close);
     const times: string[] = [];
     for (let start = toMinutes(day.open); start + durationMinutes <= close; start += START_EVERY_MINUTES) {
       if (i === 0 && start < today.minutes + leadMinutes) continue;
@@ -103,6 +106,24 @@ export function openDays({
     if (times.length > 0) days.push({ date, times });
   }
   return days;
+}
+
+/** Every date from one day to another. */
+export function datesBetween(from: string, to: string): string[] {
+  const dates: string[] = [];
+  for (let date = from; date <= to; date = addDays(date, 1)) dates.push(date);
+  return dates;
+}
+
+/** Sorted dates as unbroken stretches, so two weeks off read as one. */
+export function dateRanges(dates: string[]): { from: string; to: string }[] {
+  const ranges: { from: string; to: string }[] = [];
+  for (const date of dates) {
+    const last = ranges.at(-1);
+    if (last && addDays(last.to, 1) === date) last.to = date;
+    else ranges.push({ from: date, to: date });
+  }
+  return ranges;
 }
 
 /** The days and times on which at least one of these is free. */

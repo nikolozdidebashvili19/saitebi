@@ -8,7 +8,7 @@ import { getServerEnv, requireEnv } from "@/lib/env";
 import { SITE_LOCALES } from "@/lib/domain";
 import { getMongoClient } from "@/server/db";
 import { getMailer, type Mailer } from "@/server/email/mailer";
-import { passwordResetEmail, verificationEmail } from "@/server/email/templates";
+import { passwordChangedEmail, passwordResetEmail, verificationEmail } from "@/server/email/templates";
 
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 128;
@@ -59,6 +59,15 @@ export function createAuth(deps: AuthDeps) {
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, url }) => {
         await deps.mailer.send(passwordResetEmail(user as RecipientUser, url));
+      },
+      onPasswordReset: async ({ user }) => {
+        // Links from earlier requests would otherwise keep working for the rest of their hour.
+        await deps.db.collection("verifications").deleteMany({ identifier: /^reset-password:/, value: user.id });
+        const url = new URL("/forgot-password", deps.baseURL).href;
+        // The new password is already saved, so a failed notice must not make the reset look failed.
+        await deps.mailer
+          .send(passwordChangedEmail(user as RecipientUser, url))
+          .catch((error: unknown) => console.error("[auth] password-changed email failed", error));
       },
     },
 

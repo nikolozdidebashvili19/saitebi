@@ -55,14 +55,15 @@ describe("business info validation", () => {
     const result = businessInfoSchema.safeParse({
       phone: "call me",
       email: "nope",
-      workingHours: [{ day: 0, closed: false, open: "10:00", close: "" }, { day: 1, closed: false, open: "18:00", close: "09:00" }],
+      workingHours: [{ day: 0, closed: false, open: "10:00", close: "" }, { day: 1, closed: false, open: "18:00", close: "18:00" }],
     });
     const messages = result.success ? [] : result.error.issues.map((i) => i.message);
-    expect(messages).toEqual(expect.arrayContaining(["invalid_phone", "invalid_email", "hours_required", "end_before_start"]));
+    expect(messages).toEqual(expect.arrayContaining(["invalid_phone", "invalid_email", "hours_required", "same_times"]));
   });
 
   it("allows closed days without times and rejects the same day twice", () => {
     expect(businessInfoSchema.safeParse({ workingHours: [{ day: 6, closed: true }] }).success).toBe(true);
+    expect(businessInfoSchema.safeParse({ workingHours: [{ day: 5, open: "18:00", close: "02:00" }, { day: 6, open: "00:00", close: "00:00" }] }).success).toBe(true);
     const twice = businessInfoSchema.safeParse({ workingHours: [{ day: 6, closed: true }, { day: 6, closed: true }] });
     expect(twice.success).toBe(false);
   });

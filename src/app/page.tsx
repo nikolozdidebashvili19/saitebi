@@ -12,6 +12,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { Logo } from "@/components/ui/logo";
 import { format } from "@/i18n/format";
 import { getMessages } from "@/i18n/server";
+import { cn } from "@/lib/cn";
 import { formatPrice } from "@/lib/format-price";
 import { getPublicPricing } from "@/server/public-pricing";
 import { addressSuffix } from "@/server/site-url";
@@ -33,11 +34,11 @@ export default async function HomePage() {
 
   return (
     <div className={sampleSerif.variable}>
-      <header className={`${WRAP} flex flex-wrap items-center justify-between gap-x-7 gap-y-2 py-4`}>
+      <header className={`${WRAP} flex items-center justify-between gap-x-3 py-4`}>
         <Logo name={t.common.appName} />
         <div className="flex items-center gap-2">
           <LanguageSwitcher current={locale} label={t.common.language} />
-          <Link href="/login" className={buttonClasses("ghost", "lg")}>
+          <Link href="/login" className={cn(buttonClasses("ghost", "lg"), "max-sm:px-2.5")}>
             {home.login}
           </Link>
         </div>
@@ -72,7 +73,7 @@ export default async function HomePage() {
 
         <section className={`${WRAP} pt-24 sm:pt-32`}>
           <h2 className={`${HEADING} mb-9`}>{home.examples.title}</h2>
-          <ExampleSites t={home.examples} samples={home.samples} />
+          <ExampleSites locale={locale} t={t} />
         </section>
 
         <section className="mt-24 bg-subtle sm:mt-32">

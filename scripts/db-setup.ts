@@ -58,7 +58,7 @@ async function main() {
   console.log(result.upsertedCount ? "platform settings created" : "platform settings already present");
 
   const templates = await seedTemplates();
-  console.log(`templates: ${templates.created} created, ${templates.updated} updated`);
+  console.log(`templates: ${templates.created} created, ${templates.updated} updated, ${templates.retired} retired`);
 
   await mongoose.disconnect();
 }

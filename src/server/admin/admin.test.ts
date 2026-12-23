@@ -1,5 +1,5 @@
-import { Types } from "mongoose";
-import { beforeEach, describe, expect, it } from "vitest";
+import mongoose, { Types } from "mongoose";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { adminSettingsSchema } from "@/lib/admin-settings";
 import { shiftPeriod, usagePeriod } from "@/lib/period";
 import { AdminAction } from "@/models/admin-action";
@@ -12,7 +12,9 @@ import { User } from "@/models/user";
 import { Website } from "@/models/website";
 import type { SessionUser } from "@/server/access";
 import { reserveAiUsage } from "@/server/ai-usage";
+import { createAuth } from "@/server/auth";
 import { trialDaysFor } from "@/server/billing/billing";
+import type { EmailMessage } from "@/server/email/mailer";
 import { isOnline } from "@/server/published-site";
 import { publishWebsite } from "@/server/publishing";
 import { getPlatformSettings } from "@/server/settings";
@@ -23,7 +25,7 @@ import { listAuditLog } from "./audit";
 import { listParams } from "./list";
 import { changeSettings, changeTemplate, getAdminSettings } from "./settings";
 import { getSubscriptionStats, listSubscriptions } from "./subscriptions";
-import { changeUser, listUsers, USER_FILTERS } from "./users";
+import { changeUser, listUsers, USER_FILTERS, userChangeSchema } from "./users";
 import { changeWebsite, getAdminWebsite, listAllWebsites } from "./websites";
 
 process.env.PLATFORM_ROOT_DOMAIN ??= "localhost:3000";
@@ -91,6 +93,68 @@ describe("users", () => {
     await expect(changeUser(admin, String(user._id), { role: "admin" })).rejects.toMatchObject(reason("email_not_verified"));
     await expect(changeUser(admin, String(new Types.ObjectId()), { role: "admin" })).rejects.toMatchObject({ code: "not_found" });
     expect(await actions()).toEqual([]);
+  });
+});
+
+describe("changing an owner's email", () => {
+  const sent: EmailMessage[] = [];
+  const mailer = { send: async (message: EmailMessage) => void sent.push(message) };
+  const newAuth = () =>
+    createAuth({ db: mongoose.connection.getClient().db(), transaction: false, mailer, baseURL: "http://localhost:3000", secret: "test-secret-test-secret-test-secret-1234", nextCookies: false });
+  const linkToken = (email: string) => sent.filter((m) => m.to === email).at(-1)!.text.match(/reset-password\/(\w+)/)![1];
+
+  it("ends every old way in, and lets the owner back in through the new mailbox", async () => {
+    const auth = newAuth();
+    const password = "correct-horse-1";
+    const signedUp = await auth.api.signUpEmail({ body: { name: "Nino", email: "old@x.ge", password, locale: "en" }, returnHeaders: true });
+    const id = signedUp.response.user.id;
+    const headers = new Headers({ cookie: signedUp.headers.get("set-cookie")!.split(";")[0] });
+    expect((await auth.api.getSession({ headers }))?.user.id).toBe(id);
+    await mongoose.connection.collection("accounts").insertOne({ userId: new Types.ObjectId(id), providerId: "google", accountId: "g-1" });
+    await auth.api.requestPasswordReset({ body: { email: "old@x.ge", redirectTo: "/reset-password" } });
+    const oldToken = linkToken("old@x.ge");
+
+    await changeUser(admin, id, userChangeSchema.parse({ email: " New@X.ge " }), mailer);
+
+    expect(await User.findById(id).lean()).toMatchObject({ email: "new@x.ge", emailVerified: false });
+    expect(await auth.api.getSession({ headers })).toBeNull();
+    expect(await mongoose.connection.collection("accounts").countDocuments({ userId: new Types.ObjectId(id) })).toBe(0);
+    for (const email of ["old@x.ge", "new@x.ge"]) await expect(auth.api.signInEmail({ body: { email, password } })).rejects.toBeTruthy();
+    await expect(auth.api.resetPassword({ body: { token: oldToken, newPassword: "attacker-pass-9" } })).rejects.toMatchObject({ body: { code: "INVALID_TOKEN" } });
+    const notice = sent.filter((m) => m.to === "old@x.ge").at(-1)!;
+    expect(notice.subject).toBe("The email of your Saiti account was changed");
+    expect(notice.text + notice.html).not.toContain("new@x.ge");
+
+    await auth.api.requestPasswordReset({ body: { email: "new@x.ge", redirectTo: "/reset-password" } });
+    await auth.api.resetPassword({ body: { token: linkToken("new@x.ge"), newPassword: "brand-new-pass-9" } });
+    expect((await auth.api.signInEmail({ body: { email: "new@x.ge", password: "brand-new-pass-9" } })).user.id).toBe(id);
+
+    expect((await listAuditLog(1)).rows).toMatchObject([
+      { action: "user_email_changed", adminEmail: "admin@x.ge", targetLabel: "old@x.ge", changes: [{ field: "email", from: "old@x.ge", to: "new@x.ge" }] },
+    ]);
+  });
+
+  it("refuses taken and invalid addresses, admins and the admin's own account", async () => {
+    const id = String((await newUser("nino@x.ge"))._id);
+    const other = String((await newUser("other-admin@x.ge", { role: "admin" }))._id);
+    await newUser("taken@x.ge");
+    await expect(changeUser(admin, id, { email: "taken@x.ge" }, mailer)).rejects.toMatchObject(reason("email_taken"));
+    await expect(changeUser(admin, other, { email: "free@x.ge" }, mailer)).rejects.toMatchObject(reason("target_is_admin"));
+    await expect(changeUser(admin, admin.id, { email: "free@x.ge" }, mailer)).rejects.toMatchObject(reason("own_account"));
+    await changeUser(admin, id, { email: "nino@x.ge" }, mailer);
+    expect(userChangeSchema.safeParse({ email: "not-an-email" }).success).toBe(false);
+    expect(userChangeSchema.safeParse({ email: "a@x.ge", role: "admin" }).success).toBe(false);
+    expect(await actions()).toEqual([]);
+  });
+
+  it("keeps the change when the notice cannot be sent", async () => {
+    const id = String((await newUser("nino@x.ge"))._id);
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    await changeUser(admin, id, { email: "new@x.ge" }, { send: async () => { throw new Error("down"); } });
+    expect(logged).toHaveBeenCalled();
+    logged.mockRestore();
+    expect((await User.findById(id).lean())?.email).toBe("new@x.ge");
+    expect(await actions()).toEqual(["user_email_changed"]);
   });
 });
 

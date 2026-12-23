@@ -116,7 +116,7 @@ export function BlocksPanel({
         })}
       </ul>
       {addable.length > 0 && (
-        <Button variant="ghost" size="sm" disabled={disabled} onClick={() => setAdding(true)} className="self-start enabled:text-accent">
+        <Button variant="ghost" size="sm" disabled={disabled} onClick={() => setAdding(true)} className="self-start px-3 enabled:text-accent">
           <Icon name="plus" />
           {te.addBlock}
         </Button>

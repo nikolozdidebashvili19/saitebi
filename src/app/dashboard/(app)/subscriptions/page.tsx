@@ -47,13 +47,13 @@ export default async function SubscriptionsPage() {
               <div className="flex min-w-0 flex-1 flex-col gap-6 p-5 sm:p-7">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="min-w-0 flex-1 basis-60">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                  <h2 className="min-w-0 text-lg leading-tight font-semibold break-words">{site.businessName}</h2>
-                  {site.subscription && <Badge tone={SUBSCRIPTION_TONE[site.subscription.status]}>{t.subscriptionStatus[site.subscription.status]}</Badge>}
-                </div>
-                <p className="mt-2 text-muted">
-                  <SubscriptionNote subscription={site.subscription} locale={locale} t={t} />
-                </p>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                      <h2 className="min-w-0 text-lg leading-tight font-semibold break-words">{site.businessName}</h2>
+                      {site.subscription && <Badge tone={SUBSCRIPTION_TONE[site.subscription.status]}>{t.subscriptionStatus[site.subscription.status]}</Badge>}
+                    </div>
+                    <p className="mt-2 text-muted">
+                      <SubscriptionNote subscription={site.subscription} locale={locale} t={t} />
+                    </p>
                   </div>
                   {site.subscription ? (
                     <Link href={`/dashboard/sites/${site.id}#plan`} className={buttonClasses("secondary", "md")}>

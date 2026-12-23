@@ -31,7 +31,7 @@ export interface StaffMember {
   name: string;
 }
 
-/** What the published website offers: customers can only book the services, people and hours they were shown. */
+/** What a website offers for booking. */
 interface Offer {
   services: BookableService[];
   staff: StaffMember[];
@@ -50,11 +50,10 @@ export interface BookingItem {
   message: string | null;
 }
 
-/** Null when the website is not published or does not take appointments. */
-async function loadOffer(websiteId: Types.ObjectId): Promise<Offer | null> {
-  const site = await PublishedSite.findOne({ websiteId }, { content: 1, businessInfo: 1, language: 1 }).lean();
-  const content = websiteContentSchema.safeParse(site?.content);
-  if (!site || !content.success) return null;
+/** Null when the website does not take appointments. */
+function toOffer(site: Pick<WebsiteDoc, "content" | "businessInfo" | "language">): Offer | null {
+  const content = websiteContentSchema.safeParse(site.content);
+  if (!content.success) return null;
   const { sections } = content.data;
   if (!sections.some((s) => s.type === "booking" && s.props.kind === "appointment")) return null;
 
@@ -70,6 +69,12 @@ async function loadOffer(websiteId: Types.ObjectId): Promise<Offer | null> {
     })),
     hours: (site.businessInfo as BusinessInfoInput | undefined)?.workingHours ?? [],
   };
+}
+
+/** Customers can only book the services, people and hours they were shown. Null when the website is not published. */
+async function loadPublishedOffer(websiteId: Types.ObjectId): Promise<Offer | null> {
+  const site = await PublishedSite.findOne({ websiteId }, { content: 1, businessInfo: 1, language: 1 }).lean();
+  return site && toOffer(site);
 }
 
 function settingsOf(site: Pick<StoredWebsite, "booking">): BookingSettings {
@@ -176,7 +181,7 @@ async function reserve(
 
 async function loadOnline(websiteId: string): Promise<{ site: StoredWebsite; offer: Offer }> {
   const site = await Website.findById(toObjectId(websiteId), { userId: 1, businessName: 1, booking: 1, deployment: 1 }).lean();
-  const offer = site && (await isOnline(site)) ? await loadOffer(site._id) : null;
+  const offer = site && (await isOnline(site)) ? await loadPublishedOffer(site._id) : null;
   if (!site || !offer) throw new ApiError("not_found");
   return { site, offer };
 }
@@ -228,9 +233,20 @@ export async function bookVisit(
 
 // ------------------------------------------------------------------ owner
 
+const ANY_TIME: Offer["hours"] = [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, closed: false, open: "00:00", close: "00:00" }));
+
+/** The owner can write in visits before publishing, and at any time while no working hours are entered. */
+function ownerOffer(site: WebsiteDoc, published: Offer | null): Offer | null {
+  const draft = toOffer(site);
+  const offer = published ?? draft;
+  if (!offer) return null;
+  const hours = [offer.hours, draft?.hours].find(hasOpeningHours) ?? ANY_TIME;
+  return { ...offer, hours };
+}
+
 async function loadOwned(userId: string, websiteId: string): Promise<{ site: StoredWebsite; offer: Offer }> {
   const site = await getOwnedWebsite(userId, websiteId);
-  const offer = await loadOffer(site._id);
+  const offer = ownerOffer(site, await loadPublishedOffer(site._id));
   if (!offer) throw new ApiError("conflict", { reason: "bookings_off" });
   return { site, offer };
 }
@@ -271,14 +287,17 @@ function toItem(b: BookingDoc & { _id: Types.ObjectId }): BookingItem {
 /** Everything on the owner's bookings page. */
 export async function getBookingsOverview(userId: string, websiteId: string) {
   const site = await getOwnedWebsite(userId, websiteId);
-  const [offer, bookings] = await Promise.all([
-    loadOffer(site._id),
+  const [published, bookings] = await Promise.all([
+    loadPublishedOffer(site._id),
     Booking.find(upcoming(site._id)).sort({ date: 1, time: 1 }).lean(),
   ]);
+  const offer = ownerOffer(site, published);
   return {
     businessName: site.businessName,
     /** Why customers cannot book yet, if they cannot. */
-    missing: !offer ? ("published" as const) : !hasOpeningHours(offer.hours) ? ("hours" as const) : null,
+    missing: !published ? ("published" as const) : !hasOpeningHours(published.hours) ? ("hours" as const) : null,
+    /** Whether the owner can write in visits; also before publishing. */
+    canAdd: offer !== null,
     services: offer?.services ?? [],
     staff: offer?.staff ?? [],
     settings: settingsOf(site),

@@ -200,6 +200,30 @@ describe("the owner's bookings", () => {
     expect(await bookVisit(id, visit(date), "1.1.1.1", mailer)).toMatchObject({ status: "booked" });
   });
 
+  it("lets the owner add visits before publishing, and before entering working hours", async () => {
+    const { id, owner } = await salon({ published: false });
+    await expect(ownerOpenTimes(owner, id, "s1")).rejects.toMatchObject({ code: "conflict", details: { reason: "bookings_off" } });
+    expect(await getBookingsOverview(owner, id)).toMatchObject({ canAdd: false, missing: "published" });
+
+    const source = salonSource();
+    const content = assembleSite(planContent(salonBlueprint(), source, salonMedia()), source, salonMedia(), salonCopy());
+    await Website.updateOne({ _id: id }, { content });
+    const anyTime = (await ownerOpenTimes(owner, id, "s1")).days[1];
+    expect(anyTime.times[0]).toBe("00:00");
+
+    const workingHours = [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, closed: false, open: "10:00", close: "20:00" }));
+    await Website.updateOne({ _id: id }, { "businessInfo.workingHours": workingHours });
+    const { date, times } = (await ownerOpenTimes(owner, id, "s1")).days[1];
+    expect(times[0]).toBe("10:00");
+
+    await addOwnerBooking(owner, id, visit(date));
+    await expect(addOwnerBooking(owner, id, visit(date))).rejects.toMatchObject({ code: "conflict", details: { reason: "time_taken" } });
+    const overview = await getBookingsOverview(owner, id);
+    expect(overview).toMatchObject({ canAdd: true, missing: "published" });
+    expect(overview.bookings).toMatchObject([{ date, time: "12:00", name: "ანა" }]);
+    await expect(publicOpenTimes(id, "s1")).rejects.toMatchObject({ code: "not_found" });
+  });
+
   it("hides one owner's bookings from another", async () => {
     const { id, owner } = await salon();
     const date = await dayOf(id);

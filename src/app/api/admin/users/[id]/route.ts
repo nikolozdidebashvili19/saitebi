@@ -4,7 +4,7 @@ import { requireAdmin } from "@/server/session";
 
 type Context = { params: Promise<{ id: string }> };
 
-/** PATCH { status } or { role } — suspends or restores an account, gives or takes admin rights. */
+/** PATCH { status }, { role } or { email } — suspends or restores an account, gives or takes admin rights, changes its email. */
 export const PATCH = route(async (request: Request, { params }: Context) => {
   const admin = await requireAdmin();
   const { id } = await params;

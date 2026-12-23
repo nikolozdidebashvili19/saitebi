@@ -1,4 +1,5 @@
 import type { SectionType } from "@/lib/site/content-schema";
+import { parsePrice } from "./steps/detail-fields";
 
 const PRICED_LISTS = ["menu", "services", "products", "memberships"] as const;
 type PricedList = (typeof PRICED_LISTS)[number];
@@ -35,7 +36,7 @@ export function typedItems(form: FormData): PricedItems {
     if (!form.has(list)) continue;
     lists[list] = form.getAll(list).flatMap((id) => {
       const text = (field: string) => String(form.get(`${list}.${String(id)}.${field}`) ?? "").trim();
-      const price = Number(text("price").replace(",", "."));
+      const price = parsePrice(text("price"));
       return text("name") ? [{ id: String(id), name: text("name"), ...(text("price") && price >= 0 && { price }) }] : [];
     });
   }

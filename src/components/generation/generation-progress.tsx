@@ -43,17 +43,14 @@ export function GenerationProgress({
     if (site.status !== "generating") return;
     const timer = setTimeout(async () => {
       const result = await apiRequest<WebsiteDetail>(`/api/websites/${site.id}`);
-      if (result.ok) setSite(result.data);
+      // A finished generation changes the title and section list, which come from the server.
+      if (result.ok && result.data.status === "ready") window.location.reload();
+      else if (result.ok) setSite(result.data);
       // On a network error the effect re-runs with the same state on the next render cycle.
       else setSite((s) => ({ ...s }));
     }, POLL_MS);
     return () => clearTimeout(timer);
   }, [site]);
-
-  // A finished generation changes the section list; reload server data once.
-  useEffect(() => {
-    if (site.status === "ready" && initial.status === "generating") window.location.reload();
-  }, [site.status, initial.status]);
 
   async function retry() {
     setRetrying(true);

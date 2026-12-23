@@ -48,14 +48,16 @@ export default async function WebsiteSettingsPage({ params, searchParams }: Page
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-3">
         <BackLink href="/dashboard">{t.websiteSettings.back}</BackLink>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="min-w-0 text-[28px] leading-tight font-semibold tracking-tight break-words sm:text-[32px]">{site.businessName}</h1>
-          {site.hasContent ? (
-            <Badge tone={DEPLOYMENT_TONE[site.deploymentStatus]}>{t.deploymentStatus[site.deploymentStatus]}</Badge>
-          ) : (
-            <Badge tone={WEBSITE_TONE[site.status]}>{t.websiteStatus[site.status]}</Badge>
-          )}
-          <div className="flex flex-wrap gap-2 sm:ml-auto">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            <h1 className="min-w-0 text-[28px] leading-tight font-semibold tracking-tight break-words sm:text-[32px]">{site.businessName}</h1>
+            {site.hasContent ? (
+              <Badge tone={DEPLOYMENT_TONE[site.deploymentStatus]}>{t.deploymentStatus[site.deploymentStatus]}</Badge>
+            ) : (
+              <Badge tone={WEBSITE_TONE[site.status]}>{t.websiteStatus[site.status]}</Badge>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2">
             {site.takesBookings && (
               <Link href={`/dashboard/sites/${site.id}/bookings`} className={buttonClasses("secondary", "md")}>
                 <Icon name="calendar" />

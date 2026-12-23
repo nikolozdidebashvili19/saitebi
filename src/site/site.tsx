@@ -3,7 +3,8 @@ import { cn } from "@/lib/cn";
 import { SITE_FONT_VARIABLES } from "./fonts";
 import { phoneDigits, type RenderContext } from "./render-context";
 import { Booking, Contact, Footer, MapSection } from "./sections/contact";
-import { Hero, Navigation } from "./sections/header";
+import { Navigation } from "./sections/header";
+import { Hero } from "./sections/hero";
 import { About, Memberships, Menu, Offers, Products, Schedule, Services } from "./sections/offerings";
 import { Faq, Gallery, Reviews, Team } from "./sections/people";
 import { jsonLdScript, localBusinessJsonLd } from "./seo";
@@ -54,20 +55,23 @@ function FloatingActions({ ctx }: { ctx: RenderContext }) {
   const phone = ctx.info.phone;
   if (!phone || (!call && !whatsapp)) return null;
   const digits = phoneDigits(phone);
+  // The ring keeps the buttons visible over sections painted in the main color.
+  const className = "s-btn s-btn-primary min-h-11 px-4.5 py-2 text-[0.95rem] max-sm:flex-1 sm:ring-2 sm:ring-[var(--site-primary-text)]";
   return (
-    <div className="fixed right-4 bottom-4 z-40 flex flex-col gap-2 sm:right-6 sm:bottom-6">
+    // On phones a bar that takes its own space at the end of the page, so it never hides the last lines.
+    <div className="z-40 flex gap-2 s-border max-sm:sticky max-sm:bottom-0 max-sm:border-t max-sm:bg-[var(--site-bg)] max-sm:px-4 max-sm:pt-2.5 max-sm:pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:fixed sm:right-6 sm:bottom-6">
       {whatsapp && (
         <a
           href={`https://wa.me/${digits}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="s-btn s-btn-primary rounded-full shadow-lg"
+          className={className}
         >
           {ctx.t.site.whatsapp}
         </a>
       )}
       {call && (
-        <a href={`tel:+${digits}`} className="s-btn s-btn-primary rounded-full shadow-lg">
+        <a href={`tel:+${digits}`} className={className}>
           {ctx.t.site.call}
         </a>
       )}

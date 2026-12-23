@@ -9,7 +9,7 @@ import { Input, Select } from "@/components/ui/input";
 import { format } from "@/i18n/format";
 import type { Messages } from "@/i18n/types";
 import { apiErrorMessage, apiRequest } from "@/lib/api-client";
-import { dayAndMonth, dayName, DEFAULT_DURATION_MINUTES } from "@/lib/booking";
+import { addDays, dateRanges, datesBetween, dayAndMonth, dayName, DEFAULT_DURATION_MINUTES } from "@/lib/booking";
 import { MAX_BOOKING_CAPACITY, type BookingSettings } from "@/lib/validation/booking";
 
 /** Who does which service (or how many customers at once, when no team is listed), and days off. Each change is saved at once and applies right away. */
@@ -33,6 +33,7 @@ export function BookingSettingsForm({
   const [saved, setSaved] = useState(settings);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [from, setFrom] = useState("");
   const byName = staff.some((m) => saved.staff.find((s) => s.id === m.id)?.services.length !== 0);
   const closed = saved.closedDates.filter((date) => date >= today);
 
@@ -49,10 +50,13 @@ export function BookingSettingsForm({
 
   function onAddClosed(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const date = String(new FormData(event.currentTarget).get("date"));
+    const to = String(new FormData(event.currentTarget).get("to")) || from;
     event.currentTarget.reset();
-    void save({ closedDates: [...new Set([...closed, date])].sort() });
+    setFrom("");
+    void save({ closedDates: [...new Set([...closed, ...datesBetween(from, to)])].sort() });
   }
+
+  const rangeName = ({ from, to }: { from: string; to: string }) => (from === to ? dayAndMonth(from, t) : `${dayAndMonth(from, t)} – ${dayAndMonth(to, t)}`);
 
   return (
     <div className="flex flex-col gap-6">
@@ -71,23 +75,30 @@ export function BookingSettingsForm({
         <p className="mt-1 text-sm text-muted">{tb.closedHint}</p>
         {closed.length > 0 && (
           <ul className="mt-3 divide-y divide-border">
-            {closed.map((date) => (
-              <li key={date} className="flex items-center justify-between gap-3">
-                <span>
-                  {dayAndMonth(date, t)} <span className="text-muted">{dayName(date, t)}</span>
-                </span>
+            {dateRanges(closed).map((range) => (
+              <li key={range.from} className="flex items-center justify-between gap-3">
+                {range.from === range.to ? (
+                  <span>
+                    {dayAndMonth(range.from, t)} <span className="text-muted">{dayName(range.from, t)}</span>
+                  </span>
+                ) : (
+                  <span>{rangeName(range)}</span>
+                )}
                 <IconButton
                   icon="close"
-                  label={format(tb.closedRemove, { day: dayAndMonth(date, t) })}
+                  label={format(tb.closedRemove, { day: rangeName(range) })}
                   disabled={pending}
-                  onClick={() => save({ closedDates: closed.filter((d) => d !== date) })}
+                  onClick={() => save({ closedDates: closed.filter((d) => d < range.from || d > range.to) })}
                 />
               </li>
             ))}
           </ul>
         )}
         <form onSubmit={onAddClosed} className="mt-3 flex flex-col gap-3">
-          <Input label={tb.date} name="date" type="date" min={today} required />
+          <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-1">
+            <Input label={tb.closedFrom} type="date" min={today} value={from} onChange={(e) => setFrom(e.target.value)} required />
+            <Input label={tb.closedTo} name="to" type="date" min={from || today} max={from && addDays(from, 60)} />
+          </div>
           <Button type="submit" variant="secondary" disabled={pending} className="self-start">
             {tb.closedAdd}
           </Button>

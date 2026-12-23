@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { BusinessType, Feature } from "@/lib/domain";
+import { BUSINESS_TYPES, type BusinessType, type Feature } from "@/lib/domain";
 import { FEATURE_EFFECTS, sectionsFor } from "./catalog";
 import {
   CONTENT_SCHEMA_VERSION,
@@ -17,7 +17,7 @@ import {
  * from the owner's real information.
  */
 
-export const STYLE_KEYS = ["elegant", "modern", "luxury", "clean", "bold", "warm"] as const;
+export const STYLE_KEYS = ["poster", "pop", "retro", "evening", "elegant", "modern", "luxury", "clean", "bold", "warm"] as const;
 export type StyleKey = (typeof STYLE_KEYS)[number];
 
 const V = SECTION_VARIANTS;
@@ -55,94 +55,116 @@ type Variants = TemplateBlueprint["variants"];
 
 // ------------------------------------------------------------- style presets
 
+/** Background, second wall color, text, main color and the text on it. */
+type Paint = [background: string, surface: string, text: string, primary: string, primaryText: string];
+
+/** One `#rrggbb` color with some of another in it. */
+function mix(color: string, other: string, share: number): string {
+  const channels = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
+  const [a, b] = [channels(color), channels(other)];
+  return `#${a.map((c, i) => Math.round(c * (1 - share) + b[i] * share).toString(16).padStart(2, "0")).join("")}`.toUpperCase();
+}
+
+/** Quiet text and lines are the text color with the wall showing through, so they always belong to it. */
+function paintColors([background, surface, text, primary, primaryText]: Paint): BlueprintTheme["colors"] {
+  return { background, surface, text, mutedText: mix(text, background, 0.14), primary, primaryText, border: mix(text, background, 0.72) };
+}
+
+/** Letters, shapes and layouts. Each business's designs start from one of these. */
 interface StylePreset {
-  theme: BlueprintTheme;
+  theme: Omit<BlueprintTheme, "colors">;
   variants: Variants;
 }
 
 export const STYLE_PRESETS: Record<StyleKey, StylePreset> = {
+  // A sheet pasted on a street wall: capitals from edge to edge.
+  poster: {
+    theme: { mode: "light", fonts: { heading: "poster_sans", body: "sans" }, radius: "none", spacing: "comfortable", headings: "top" },
+    variants: {
+      navigation: "simple", hero: "poster", about: "statement", services: "rows", products: "grid", offers: "banner",
+      gallery: "rows", team: "list", reviews: "quotes", faq: "two_column", menu: "board", memberships: "table",
+      schedule: "table", booking: "split", contact: "split", map: "full_width", footer: "block",
+    },
+  },
+  // One painted field to every edge, photo in the far corner.
+  pop: {
+    theme: { mode: "light", fonts: { heading: "heavy_sans", body: "friendly_sans" }, radius: "md", spacing: "comfortable", headings: "band" },
+    variants: {
+      navigation: "split", hero: "block", about: "image_right", services: "cards", products: "cards", offers: "banner",
+      gallery: "grid", team: "cards", reviews: "cards", faq: "accordion", menu: "cards", memberships: "cards",
+      schedule: "by_day", booking: "split", contact: "split", map: "boxed", footer: "block",
+    },
+  },
+  // The entrance hall of an old Tbilisi house: a wall in two colors, a picture across the line.
+  retro: {
+    theme: { mode: "light", fonts: { heading: "heavy_serif", body: "sans" }, radius: "none", spacing: "comfortable", headings: "band" },
+    variants: {
+      navigation: "centered", hero: "framed", about: "image_left", services: "list", products: "cards", offers: "banner",
+      gallery: "grid", team: "list", reviews: "cards", faq: "accordion", menu: "board", memberships: "cards",
+      schedule: "table", booking: "split", contact: "split", map: "boxed", footer: "block",
+    },
+  },
+  // A deep color after dark, thin letters at full size.
+  evening: {
+    theme: { mode: "dark", fonts: { heading: "soft_serif", body: "sans" }, radius: "none", spacing: "spacious", headings: "side" },
+    variants: {
+      navigation: "simple", hero: "poster", about: "image_left", services: "rows", products: "grid", offers: "cards",
+      gallery: "carousel", team: "cards", reviews: "quotes", faq: "accordion", menu: "board", memberships: "table",
+      schedule: "by_day", booking: "split", contact: "centered", map: "full_width", footer: "columns",
+    },
+  },
+  // A title page: the name in the middle, three columns around an upright photo.
   elegant: {
-    theme: {
-      mode: "light",
-      colors: { background: "#FAF7F2", surface: "#FFFFFF", text: "#1C1A17", mutedText: "#625B52", primary: "#1C1A17", primaryText: "#FAF7F2", border: "#E7E0D6" },
-      fonts: { heading: "classic_serif", body: "sans" },
-      radius: "none",
-      spacing: "spacious",
-    },
+    theme: { mode: "light", fonts: { heading: "classic_serif", body: "serif" }, radius: "none", spacing: "spacious", headings: "side" },
     variants: {
-      navigation: "centered", hero: "full_image", about: "image_left", services: "list", products: "grid",
-      offers: "banner", gallery: "masonry", team: "cards", reviews: "quotes", faq: "two_column", menu: "list",
-      memberships: "table", schedule: "table", booking: "split", contact: "split", map: "boxed", footer: "columns",
+      navigation: "centered", hero: "centered", about: "text", services: "list", products: "grid", offers: "cards",
+      gallery: "masonry", team: "list", reviews: "quotes", faq: "two_column", menu: "list", memberships: "table",
+      schedule: "table", booking: "split", contact: "split", map: "boxed", footer: "columns",
     },
   },
+  // The price list is the opening screen.
   modern: {
-    theme: {
-      mode: "light",
-      colors: { background: "#FFFFFF", surface: "#F4F5F7", text: "#111318", mutedText: "#555B69", primary: "#3B3BD6", primaryText: "#FFFFFF", border: "#E3E5EA" },
-      fonts: { heading: "modern_sans", body: "sans" },
-      radius: "md",
-      spacing: "comfortable",
-    },
+    theme: { mode: "light", fonts: { heading: "modern_sans", body: "sans" }, radius: "sm", spacing: "comfortable", headings: "side" },
     variants: {
-      navigation: "simple", hero: "split", about: "image_right", services: "cards", products: "cards",
-      offers: "cards", gallery: "grid", team: "cards", reviews: "cards", faq: "accordion", menu: "cards",
-      memberships: "cards", schedule: "by_day", booking: "form", contact: "split", map: "full_width", footer: "simple",
+      navigation: "simple", hero: "minimal", about: "image_right", services: "rows", products: "cards", offers: "cards",
+      gallery: "grid", team: "cards", reviews: "cards", faq: "two_column", menu: "list", memberships: "cards",
+      schedule: "by_day", booking: "split", contact: "split", map: "full_width", footer: "simple",
     },
   },
+  // A full photo with the words on a panel set into its corner.
   luxury: {
-    theme: {
-      mode: "dark",
-      colors: { background: "#0E0D0C", surface: "#1A1816", text: "#F3EEE6", mutedText: "#A39B8F", primary: "#C9A961", primaryText: "#0E0D0C", border: "#2E2A25" },
-      fonts: { heading: "soft_serif", body: "serif" },
-      radius: "none",
-      spacing: "spacious",
-    },
+    theme: { mode: "dark", fonts: { heading: "soft_serif", body: "serif" }, radius: "none", spacing: "spacious", headings: "top" },
     variants: {
-      navigation: "split", hero: "centered", about: "image_right", services: "list", products: "grid",
-      offers: "banner", gallery: "carousel", team: "list", reviews: "quotes", faq: "two_column", menu: "list",
-      memberships: "table", schedule: "table", booking: "split", contact: "centered", map: "boxed", footer: "columns",
+      navigation: "centered", hero: "full_image", about: "image_right", services: "list", products: "grid", offers: "banner",
+      gallery: "carousel", team: "cards", reviews: "quotes", faq: "two_column", menu: "list", memberships: "table",
+      schedule: "table", booking: "split", contact: "centered", map: "boxed", footer: "columns",
     },
   },
+  // Photo on one side, words on the other, the facts on a strip under both.
   clean: {
-    theme: {
-      mode: "light",
-      colors: { background: "#FFFFFF", surface: "#F6F8FA", text: "#0F1A24", mutedText: "#4D5B69", primary: "#0F766E", primaryText: "#FFFFFF", border: "#E2E8EE" },
-      fonts: { heading: "friendly_sans", body: "friendly_sans" },
-      radius: "sm",
-      spacing: "compact",
-    },
+    theme: { mode: "light", fonts: { heading: "friendly_sans", body: "friendly_sans" }, radius: "md", spacing: "compact", headings: "side" },
     variants: {
-      navigation: "simple", hero: "minimal", about: "text", services: "grid", products: "grid",
-      offers: "cards", gallery: "grid", team: "cards", reviews: "cards", faq: "accordion", menu: "list",
-      memberships: "cards", schedule: "table", booking: "form", contact: "split", map: "full_width", footer: "simple",
+      navigation: "simple", hero: "split", about: "text", services: "grid", products: "grid", offers: "cards",
+      gallery: "grid", team: "list", reviews: "cards", faq: "accordion", menu: "list", memberships: "cards",
+      schedule: "table", booking: "split", contact: "split", map: "full_width", footer: "simple",
     },
   },
+  // A workshop sign: narrow heavy letters over a full photo.
   bold: {
-    theme: {
-      mode: "dark",
-      colors: { background: "#111111", surface: "#1C1C1C", text: "#FFFFFF", mutedText: "#A3A3A3", primary: "#D41F2C", primaryText: "#FFFFFF", border: "#2A2A2A" },
-      fonts: { heading: "condensed_sans", body: "sans" },
-      radius: "none",
-      spacing: "comfortable",
-    },
+    theme: { mode: "dark", fonts: { heading: "condensed_sans", body: "sans" }, radius: "none", spacing: "comfortable", headings: "top" },
     variants: {
-      navigation: "split", hero: "full_image", about: "image_left", services: "cards", products: "cards",
-      offers: "banner", gallery: "grid", team: "cards", reviews: "cards", faq: "accordion", menu: "cards",
-      memberships: "cards", schedule: "by_day", booking: "form", contact: "split", map: "full_width", footer: "simple",
+      navigation: "simple", hero: "full_image", about: "statement", services: "grid", products: "cards", offers: "banner",
+      gallery: "rows", team: "cards", reviews: "cards", faq: "accordion", menu: "cards", memberships: "cards",
+      schedule: "by_day", booking: "form", contact: "split", map: "full_width", footer: "block",
     },
   },
+  // A courtyard in the afternoon: friendly letters and round corners.
   warm: {
-    theme: {
-      mode: "light",
-      colors: { background: "#FBF6EE", surface: "#FFFFFF", text: "#2B211A", mutedText: "#6A5B4E", primary: "#A84B24", primaryText: "#FFFFFF", border: "#EADFD0" },
-      fonts: { heading: "soft_serif", body: "friendly_sans" },
-      radius: "lg",
-      spacing: "comfortable",
-    },
+    theme: { mode: "light", fonts: { heading: "friendly_sans", body: "friendly_sans" }, radius: "lg", spacing: "comfortable", headings: "top" },
     variants: {
-      navigation: "centered", hero: "split", about: "image_left", services: "cards", products: "cards",
-      offers: "cards", gallery: "masonry", team: "cards", reviews: "cards", faq: "accordion", menu: "list",
-      memberships: "cards", schedule: "table", booking: "split", contact: "centered", map: "boxed", footer: "columns",
+      navigation: "simple", hero: "framed", about: "image_left", services: "cards", products: "cards", offers: "banner",
+      gallery: "masonry", team: "cards", reviews: "cards", faq: "accordion", menu: "cards", memberships: "cards",
+      schedule: "by_day", booking: "split", contact: "split", map: "boxed", footer: "columns",
     },
   },
 };
@@ -155,8 +177,8 @@ const DEFAULT_ORDER: SectionType[] = [
 ];
 
 const CATEGORY_ORDER: Partial<Record<BusinessType, SectionType[]>> = {
-  restaurant: ["about", "menu", "offers", "gallery", "products", "reviews", "booking", "team", "faq", "contact", "map", "services", "memberships", "schedule"],
-  cafe: ["about", "menu", "products", "offers", "gallery", "reviews", "booking", "team", "faq", "contact", "map", "services", "memberships", "schedule"],
+  restaurant: ["about", "menu", "offers", "team", "gallery", "products", "reviews", "booking", "faq", "contact", "map", "services", "memberships", "schedule"],
+  cafe: ["about", "menu", "products", "offers", "team", "gallery", "reviews", "booking", "faq", "contact", "map", "services", "memberships", "schedule"],
   photography: ["gallery", "about", "services", "products", "offers", "reviews", "faq", "booking", "contact", "map", "team", "menu", "memberships", "schedule"],
   gym: ["about", "memberships", "services", "schedule", "team", "gallery", "offers", "reviews", "faq", "booking", "contact", "map", "menu", "products"],
   hotel: ["about", "gallery", "services", "offers", "reviews", "booking", "faq", "team", "contact", "map", "menu", "products", "memberships", "schedule"],
@@ -164,44 +186,98 @@ const CATEGORY_ORDER: Partial<Record<BusinessType, SectionType[]>> = {
 
 // ----------------------------------------------------------------- templates
 
-interface TemplateDefinition {
-  category: BusinessType;
+interface Design {
+  /** The look it starts from. */
   style: StyleKey;
-  /** Category-specific accent; text color on it must stay readable (tested). */
-  primary?: { primary: string; primaryText: string };
+  paint: Paint;
+  /** What sets it apart from that look. */
+  theme?: Partial<Omit<BlueprintTheme, "colors">>;
+  variants?: Partial<Variants>;
 }
 
-const DEFINITIONS: TemplateDefinition[] = [
-  { category: "beauty_salon", style: "elegant" },
-  { category: "beauty_salon", style: "modern", primary: { primary: "#A8326E", primaryText: "#FFFFFF" } },
-  { category: "beauty_salon", style: "luxury" },
-  { category: "beauty_salon", style: "clean", primary: { primary: "#6D3FD1", primaryText: "#FFFFFF" } },
-  { category: "barbershop", style: "bold", primary: { primary: "#B8862E", primaryText: "#111111" } },
-  { category: "barbershop", style: "luxury" },
-  { category: "barbershop", style: "modern", primary: { primary: "#1F2937", primaryText: "#FFFFFF" } },
-  { category: "gym", style: "bold" },
-  { category: "gym", style: "modern", primary: { primary: "#2152D9", primaryText: "#FFFFFF" } },
-  { category: "gym", style: "clean", primary: { primary: "#157A3B", primaryText: "#FFFFFF" } },
-  { category: "restaurant", style: "warm" },
-  { category: "restaurant", style: "elegant" },
-  { category: "restaurant", style: "luxury" },
-  { category: "cafe", style: "warm", primary: { primary: "#7A4B26", primaryText: "#FFFFFF" } },
-  { category: "cafe", style: "modern", primary: { primary: "#0F766E", primaryText: "#FFFFFF" } },
-  { category: "cafe", style: "clean", primary: { primary: "#9A5B13", primaryText: "#FFFFFF" } },
-  { category: "hotel", style: "elegant" },
-  { category: "hotel", style: "warm", primary: { primary: "#3F6B4E", primaryText: "#FFFFFF" } },
-  { category: "hotel", style: "luxury" },
-  { category: "dental_clinic", style: "clean" },
-  { category: "dental_clinic", style: "modern", primary: { primary: "#2152D9", primaryText: "#FFFFFF" } },
-  { category: "car_service", style: "bold", primary: { primary: "#F2A900", primaryText: "#111111" } },
-  { category: "car_service", style: "clean", primary: { primary: "#1D4ED8", primaryText: "#FFFFFF" } },
-  { category: "photography", style: "elegant" },
-  { category: "photography", style: "modern", primary: { primary: "#111318", primaryText: "#FFFFFF" } },
-  { category: "photography", style: "luxury" },
-  { category: "other", style: "clean" },
-  { category: "other", style: "modern" },
-  { category: "other", style: "elegant" },
-];
+/**
+ * The kinds of website each business can choose from, in the order owners see them. Their names are in the
+ * `templateNames` messages. Colors are one family per design: quiet walls, a dark of the
+ * same tone for text, and a single main color. Tests keep text readable and the walls quiet.
+ */
+const DESIGNS: Record<BusinessType, Design[]> = {
+  beauty_salon: [
+    { style: "elegant", paint: ["#FBF6F5", "#F3E4E2", "#2E1A1D", "#9A4A58", "#FFFFFF"], variants: { hero: "arch" } }, // dusty rose
+    { style: "modern", paint: ["#FFFFFF", "#F8F0EE", "#241A1A", "#AD4549", "#FFFFFF"] }, // coral
+    { style: "pop", paint: ["#FFFFFF", "#F7EBEA", "#2C171A", "#7D2F3A", "#FFFFFF"], variants: { hero: "tiles" } }, // cranberry
+    { style: "luxury", paint: ["#2B1720", "#3A212C", "#F8ECEA", "#E5BDB0", "#2B1720"] }, // plum and rose gold
+    { style: "evening", paint: ["#1F2A26", "#2A3732", "#F3F1EA", "#E3B7A8", "#1F2A26"], variants: { hero: "split" } }, // dark sage and blush
+    { style: "warm", paint: ["#F5F7F3", "#DDE7DB", "#1F2B22", "#4A6B52", "#FFFFFF"] }, // sage
+    { style: "retro", paint: ["#F8F5F0", "#E8DED2", "#2A2420", "#6E4A3A", "#FFFFFF"], variants: { hero: "poster" } }, // mocha
+  ],
+  barbershop: [
+    { style: "retro", paint: ["#F6F3EE", "#E2DACD", "#211D18", "#7A2E2A", "#FFFFFF"], variants: { hero: "awning" } }, // oxblood
+    { style: "modern", paint: ["#FFFFFF", "#ECF1EE", "#151B19", "#1F4D40", "#FFFFFF"] }, // pine
+    { style: "bold", paint: ["#1B1D1F", "#272A2D", "#F3F1EC", "#D9A05B", "#1B1D1F"], variants: { hero: "slant" } }, // charcoal and brass
+    { style: "luxury", paint: ["#1E2620", "#2A342C", "#F1EFE6", "#CDB27A", "#1E2620"], variants: { hero: "printed" } }, // bottle green and gold
+    { style: "poster", paint: ["#F4F4F2", "#E1E4E7", "#1A1D22", "#23395B", "#FFFFFF"] }, // navy
+  ],
+  gym: [
+    { style: "bold", paint: ["#16191D", "#22272D", "#F4F6F8", "#FF8A4C", "#16191D"], variants: { hero: "slant" } }, // graphite and orange
+    { style: "modern", paint: ["#FFFFFF", "#E9F1EF", "#0F1C1A", "#0E6655", "#FFFFFF"] }, // court green
+    { style: "pop", paint: ["#FFFFFF", "#E8EEF4", "#101B28", "#17365C", "#FFFFFF"], variants: { hero: "tiles" } }, // deep blue
+    { style: "poster", paint: ["#F3F4F5", "#E1E4E7", "#14171A", "#BF3D18", "#FFFFFF"] }, // concrete and rust
+    { style: "evening", paint: ["#14222B", "#1E313C", "#F0F4F5", "#8CCFC4", "#14222B"], theme: { radius: "lg" }, variants: { hero: "arch" } }, // pool at night
+  ],
+  restaurant: [
+    { style: "retro", paint: ["#F9F5EE", "#EADFCC", "#2B1D14", "#7C2D22", "#FFFFFF"] }, // red wine
+    { style: "modern", paint: ["#FFFFFF", "#F6F1ED", "#1F1A17", "#8F3B26", "#FFFFFF"], variants: { menu: "cards" } }, // clay
+    { style: "luxury", paint: ["#2A1618", "#3A2022", "#F6ECE4", "#DDB58A", "#2A1618"], variants: { hero: "centered" } }, // saperavi and amber
+    { style: "evening", paint: ["#1C2A22", "#283A30", "#F4F0E4", "#E2B268", "#1C2A22"], variants: { hero: "split" } }, // vineyard and candlelight
+    { style: "poster", paint: ["#FAF5F1", "#F2E3D8", "#2A1611", "#A83A22", "#FFFFFF"], variants: { hero: "plate", about: "image_right" } }, // paprika
+    { style: "bold", paint: ["#1F2023", "#2C2E32", "#F5F2EC", "#E98A5B", "#1F2023"] }, // embers
+    { style: "elegant", paint: ["#F6F8F5", "#E3EAE1", "#1E2620", "#3F5B45", "#FFFFFF"], variants: { hero: "printed" } }, // herb garden
+    { style: "warm", paint: ["#F8F8F1", "#E7E9D3", "#23291A", "#56682F", "#FFFFFF"], variants: { hero: "arch" } }, // olive
+  ],
+  cafe: [
+    { style: "elegant", paint: ["#FAF6F6", "#EFE3E2", "#2D2022", "#7B4250", "#FFFFFF"] }, // berry
+    { style: "modern", paint: ["#FFFFFF", "#F6F0EB", "#241A14", "#9A4F2B", "#FFFFFF"] }, // cinnamon
+    { style: "warm", paint: ["#FBF6EE", "#F1E2CA", "#33210F", "#8A4B1F", "#FFFFFF"], variants: { hero: "awning" } }, // caramel
+    { style: "pop", paint: ["#FFFFFF", "#E8F0F1", "#1B2A30", "#2F5D6B", "#FFFFFF"], variants: { hero: "plate" } }, // enamel cup blue
+    { style: "retro", paint: ["#F7F6EF", "#E1E3D0", "#26281C", "#4C5B34", "#FFFFFF"], variants: { hero: "printed" } }, // green tea
+  ],
+  hotel: [
+    { style: "elegant", paint: ["#F5F8F9", "#DFE8EB", "#17262C", "#2F5A6B", "#FFFFFF"] }, // mountain air
+    { style: "modern", paint: ["#FFFFFF", "#EDF2F0", "#14201E", "#2C5A52", "#FFFFFF"] }, // eucalyptus
+    { style: "luxury", paint: ["#15262C", "#20353C", "#F0F2EE", "#D9BC8C", "#15262C"] }, // lake at dusk and sand
+    { style: "evening", paint: ["#1B2436", "#273249", "#F2F0EA", "#E0B98A", "#1B2436"] }, // night sky and lamplight
+    { style: "retro", paint: ["#F6F5F0", "#DFE1D6", "#22261F", "#3E5646", "#FFFFFF"] }, // pine forest
+    { style: "warm", paint: ["#FBF8F2", "#F0E4D1", "#2E2216", "#855424", "#FFFFFF"], variants: { hero: "arch" } }, // wooden balcony
+    { style: "clean", paint: ["#FFFFFF", "#E7EFF3", "#132430", "#24557A", "#FFFFFF"] }, // sea
+  ],
+  dental_clinic: [
+    { style: "elegant", paint: ["#F5F9F8", "#DDEBE7", "#17302B", "#2F6F62", "#FFFFFF"] }, // mint
+    { style: "modern", paint: ["#FFFFFF", "#E9F0FA", "#101D33", "#2458B8", "#FFFFFF"] }, // clear blue
+    { style: "clean", paint: ["#FFFFFF", "#E4F1F0", "#0F2626", "#12686A", "#FFFFFF"] }, // teal
+    { style: "pop", paint: ["#FFFFFF", "#E8F2F9", "#14263A", "#2A6B9E", "#FFFFFF"], theme: { radius: "lg", fonts: { heading: "friendly_sans", body: "friendly_sans" } }, variants: { hero: "plate" } }, // sky blue
+  ],
+  car_service: [
+    { style: "clean", paint: ["#FFFFFF", "#F4EDE8", "#211A15", "#A8450F", "#FFFFFF"] }, // copper
+    { style: "modern", paint: ["#FFFFFF", "#EAEFF5", "#121A24", "#1F4B8F", "#FFFFFF"] }, // workshop blue
+    { style: "bold", paint: ["#1A2029", "#262E3A", "#F2F4F7", "#F0A63C", "#1A2029"], variants: { hero: "slant" } }, // night garage and signal amber
+    { style: "poster", paint: ["#F3F4F5", "#E0E4E7", "#15191D", "#B3301F", "#FFFFFF"], variants: { hero: "block" } }, // steel and red
+    { style: "luxury", paint: ["#15171A", "#212429", "#F1F3F5", "#B9C7D6", "#15171A"] }, // black and silver
+  ],
+  photography: [
+    { style: "elegant", paint: ["#F7F7F4", "#E6E7E0", "#1D1E1A", "#4E5640", "#FFFFFF"] }, // olive grey
+    { style: "modern", paint: ["#FFFFFF", "#F1F1F0", "#161616", "#242424", "#FFFFFF"], variants: { hero: "tiles" } }, // black and white
+    { style: "luxury", paint: ["#17181A", "#232528", "#F1F0ED", "#D8C7AE", "#17181A"] }, // darkroom and paper
+    { style: "evening", paint: ["#22201F", "#302D2B", "#F4EFEA", "#E0A98A", "#22201F"], variants: { hero: "arch" } }, // golden hour
+    { style: "poster", paint: ["#F3F5F7", "#E0E6EB", "#141B22", "#2F4A63", "#FFFFFF"] }, // slate blue
+  ],
+  other: [
+    { style: "elegant", paint: ["#F6F6F9", "#E5E5EE", "#1E1D2B", "#514A78", "#FFFFFF"] }, // violet grey
+    { style: "modern", paint: ["#FFFFFF", "#ECEEF8", "#171A2E", "#3B4A9C", "#FFFFFF"] }, // indigo
+    { style: "clean", paint: ["#FFFFFF", "#E7F0EB", "#14241C", "#23614A", "#FFFFFF"] }, // green
+    { style: "warm", paint: ["#FBF8F1", "#F0E5D0", "#2C2314", "#85551A", "#FFFFFF"], variants: { hero: "plate" } }, // honey
+    { style: "poster", paint: ["#F6F5F3", "#E7E2DD", "#1E1B18", "#9E3B2A", "#FFFFFF"] }, // brick
+  ],
+};
 
 export interface TemplateSeed {
   key: string;
@@ -211,35 +287,28 @@ export interface TemplateSeed {
   blueprint: TemplateBlueprint;
 }
 
-function buildBlueprint(def: TemplateDefinition): TemplateBlueprint {
-  const preset = STYLE_PRESETS[def.style];
-  const theme: BlueprintTheme = {
-    ...preset.theme,
-    colors: { ...preset.theme.colors, ...def.primary },
-  };
+function buildBlueprint(category: BusinessType, { style, paint, theme, variants }: Design): TemplateBlueprint {
+  const preset = STYLE_PRESETS[style];
   return {
     schemaVersion: CONTENT_SCHEMA_VERSION,
-    style: def.style,
-    theme,
-    variants: { ...preset.variants },
-    sectionOrder: CATEGORY_ORDER[def.category] ?? DEFAULT_ORDER,
+    style,
+    theme: { ...preset.theme, ...theme, colors: paintColors(paint) },
+    variants: { ...preset.variants, ...variants },
+    sectionOrder: CATEGORY_ORDER[category] ?? DEFAULT_ORDER,
   };
 }
 
 /** All built-in templates, validated. Seeded into the Template collection by `npm run db:setup`. */
 export function builtInTemplates(): TemplateSeed[] {
-  const perCategory = new Map<BusinessType, number>();
-  return DEFINITIONS.map((def) => {
-    const order = perCategory.get(def.category) ?? 0;
-    perCategory.set(def.category, order + 1);
-    return {
-      key: `${def.category}.${def.style}`,
-      category: def.category,
-      style: def.style,
-      sortOrder: order,
-      blueprint: templateBlueprintSchema.parse(buildBlueprint(def)),
-    };
-  });
+  return BUSINESS_TYPES.flatMap((category) =>
+    DESIGNS[category].map((design, sortOrder) => ({
+      key: `${category}.${design.style}`,
+      category,
+      style: design.style,
+      sortOrder,
+      blueprint: templateBlueprintSchema.parse(buildBlueprint(category, design)),
+    })),
+  );
 }
 
 // ------------------------------------------------------------ section planning

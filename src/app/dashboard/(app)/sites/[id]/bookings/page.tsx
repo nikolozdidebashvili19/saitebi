@@ -37,7 +37,7 @@ export default async function BookingsPage({ params }: PageProps<"/dashboard/sit
         <BackLink href={`/dashboard/sites/${id}`}>{overview.businessName}</BackLink>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h1 className="text-[28px] leading-tight font-semibold tracking-tight sm:text-[32px]">{tb.title}</h1>
-          {!missing && <AddBooking websiteId={id} services={overview.services} staff={overview.staff} t={t} />}
+          {overview.canAdd && <AddBooking websiteId={id} services={overview.services} staff={overview.staff} t={t} />}
         </div>
       </div>
 

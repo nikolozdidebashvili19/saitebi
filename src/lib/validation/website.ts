@@ -1,3 +1,4 @@
+import { isAllDay } from "@/lib/working-hours";
 import { z } from "@/lib/zod";
 import { BUSINESS_TYPES, FEATURES, SITE_LOCALES } from "@/lib/domain";
 import { bookingSettingsSchema } from "./booking";
@@ -28,10 +29,8 @@ export const workingHoursSchema = z
     close: blank(time),
   })
   .refine((h) => h.closed || (h.open && h.close), { message: "hours_required", path: ["open"] })
-  .refine((h) => h.closed || !h.open || !h.close || h.open < h.close, {
-    message: "end_before_start",
-    path: ["close"],
-  });
+  // Closing earlier than opening means the next day (18:00–02:00); midnight to midnight is around the clock.
+  .refine((h) => h.closed || !h.open || h.open !== h.close || isAllDay(h), { message: "same_times", path: ["close"] });
 
 export const businessInfoSchema = z.object({
   shortDescription: optionalText(300),

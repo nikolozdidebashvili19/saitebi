@@ -4,6 +4,7 @@ import { AuthShell } from "@/components/auth/auth-shell";
 import { OrDivider } from "@/components/auth/divider";
 import { GoogleButton } from "@/components/auth/google-button";
 import { LoginForm } from "@/components/auth/login-form";
+import { SupportContact } from "@/components/auth/support-contact";
 import { getMessages } from "@/i18n/server";
 import { safeNextPath } from "@/lib/redirect";
 import { isGoogleEnabled } from "@/server/auth";
@@ -29,6 +30,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <Link href="/register" className="font-medium text-foreground hover:underline">
             {t.auth.toRegister}
           </Link>
+          <SupportContact text={t.auth.supportText} />
         </>
       }
     >

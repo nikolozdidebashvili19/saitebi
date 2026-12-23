@@ -13,6 +13,7 @@ function validContent(): WebsiteContent {
       fonts: { heading: "classic_serif", body: "sans" },
       radius: "sm",
       spacing: "comfortable",
+      headings: "top",
       floatingActions: { call: true, whatsapp: false },
     },
     seo: { title: { ka: "სალონი ნინო" }, description: { ka: "სილამაზის სალონი ვაკეში" } },

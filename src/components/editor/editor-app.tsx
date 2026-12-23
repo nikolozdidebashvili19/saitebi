@@ -557,7 +557,7 @@ export function EditorApp({
           )}
         </section>
 
-        <aside className="flex w-54 shrink-0 flex-col gap-6 overflow-y-auto border-r border-border bg-surface p-4 max-lg:hidden lg:order-1">
+        <aside className="flex w-60 shrink-0 flex-col gap-6 overflow-y-auto border-r border-border bg-surface p-4 max-lg:hidden lg:order-1">
           <BlocksPanel {...blocksProps} />
           <div className="mt-auto flex flex-col gap-0.5 border-t border-border pt-3">
             {TABS.filter(({ key }) => key !== "ai" && key !== "selection").map(({ key, icon }) => (
