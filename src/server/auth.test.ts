@@ -1,6 +1,11 @@
-import mongoose from "mongoose";
+import mongoose, { type Types } from "mongoose";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { SiteMessage } from "@/models/site-message";
+import { Subscription } from "@/models/subscription";
+import { UsedTrial } from "@/models/used-trial";
 import { User } from "@/models/user";
+import { Website } from "@/models/website";
+import { trialDaysFor } from "./billing/billing";
 import { setupTestDatabase } from "@/test/mongo";
 import { createAuth, type Auth } from "./auth";
 import type { EmailMessage } from "./email/mailer";
@@ -211,5 +216,100 @@ describe("password reset", () => {
       auth.api.requestPasswordReset({ body: { email: "nobody@example.ge", redirectTo: "/reset-password" } }),
     ).resolves.toBeTruthy();
     expect(sent.length).toBe(before);
+  });
+});
+
+describe("account deletion", () => {
+  const collection = (name: string) => mongoose.connection.getClient().db().collection(name);
+
+  async function account(email: string) {
+    await signUp(email, "correct-horse-1", "en");
+    const { headers } = await auth.api.signInEmail({ body: { email, password: "correct-horse-1" }, returnHeaders: true });
+    const user = (await User.findOne({ email }).lean())!;
+    return { user, id: String(user._id), headers: new Headers({ cookie: headers.get("set-cookie")!.split(";")[0] }) };
+  }
+
+  async function requestLink({ user, headers }: Awaited<ReturnType<typeof account>>) {
+    await auth.api.deleteUser({ body: {}, headers });
+    const link = lastLinkTo(user.email);
+    expect(link.pathname).toBe("/dashboard/account/delete");
+    return link.searchParams.get("token")!;
+  }
+
+  const subscription = (userId: Types.ObjectId, websiteId: Types.ObjectId, more: { cancelAtPeriodEnd?: boolean }) =>
+    Subscription.create({ userId, websiteId, provider: "test", providerSubscriptionId: String(websiteId), status: "active", priceMinor: 5000, currency: "GEL", ...more });
+
+  it("needs the emailed link, then removes everything of this owner only", async () => {
+    const owner = await account("leaving@example.ge");
+    const other = await account("staying@example.ge");
+    const sites = [];
+    for (const { user } of [owner, owner, other]) {
+      const site = await Website.create({ userId: user._id, businessName: "კაფე", businessType: "cafe" });
+      await SiteMessage.create({ websiteId: site._id, kind: "contact", name: "ანა", message: "გამარჯობა", ipHash: "x" });
+      sites.push(site);
+    }
+    await subscription(owner.user._id, sites[0]._id, { cancelAtPeriodEnd: true });
+
+    const token = await requestLink(owner);
+    expect(await Website.countDocuments()).toBe(3);
+
+    await auth.api.deleteUser({ body: { token }, headers: owner.headers });
+    expect((await User.find().lean()).map((u) => u.email)).toEqual(["staying@example.ge"]);
+    expect((await Website.find().lean()).map((w) => String(w._id))).toEqual([String(sites[2]._id)]);
+    expect(await SiteMessage.countDocuments()).toBe(1);
+    for (const name of ["sessions", "accounts"]) expect(await collection(name).countDocuments({ userId: owner.user._id })).toBe(0);
+    expect(await collection("verifications").countDocuments({ value: owner.id })).toBe(0);
+    expect(await auth.api.getSession({ headers: owner.headers })).toBeNull();
+    expect(await auth.api.getSession({ headers: other.headers })).not.toBeNull();
+    // Payments stay on record.
+    expect(await Subscription.countDocuments({ userId: owner.user._id })).toBe(1);
+  });
+
+  it("refuses links of other accounts and made-up ones", async () => {
+    const owner = await account("victim@example.ge");
+    const other = await account("attacker@example.ge");
+    const token = await requestLink(owner);
+    for (const wrong of [token, "made-up"]) {
+      await expect(auth.api.deleteUser({ body: { token: wrong }, headers: other.headers })).rejects.toMatchObject({ body: { code: "INVALID_TOKEN" } });
+    }
+    await expect(auth.api.deleteUser({ body: { token } })).rejects.toBeTruthy();
+    expect(await User.countDocuments()).toBe(2);
+  });
+
+  it("deletes nothing while a subscription renews, and never an admin's or a suspended account", async () => {
+    const owner = await account("paying@example.ge");
+    const site = await Website.create({ userId: owner.user._id, businessName: "კაფე", businessType: "cafe" });
+    const sub = await subscription(owner.user._id, site._id, {});
+    const refused = async (code: string) => {
+      const token = await requestLink(owner);
+      await expect(auth.api.deleteUser({ body: { token }, headers: owner.headers })).rejects.toMatchObject({ body: { code } });
+      expect([await User.countDocuments(), await Website.countDocuments()]).toEqual([1, 1]);
+    };
+    await refused("SUBSCRIPTION_ACTIVE");
+    await Subscription.updateOne({ _id: sub._id }, { $set: { cancelAtPeriodEnd: true } });
+    await User.updateOne({ _id: owner.user._id }, { $set: { role: "admin" } });
+    await refused("ACCOUNT_IS_ADMIN");
+    await User.updateOne({ _id: owner.user._id }, { $set: { role: "user", status: "suspended" } });
+    await refused("ACCOUNT_SUSPENDED");
+  });
+
+  it("gives no second free month to someone who signs up again", async () => {
+    const remove = async (owner: Awaited<ReturnType<typeof account>>) =>
+      auth.api.deleteUser({ body: { token: await requestLink(owner) }, headers: owner.headers });
+
+    const unused = await account("fresh@example.ge");
+    await remove(unused);
+    expect(await trialDaysFor((await account("fresh@example.ge")).id)).toBeGreaterThan(0);
+
+    const used = await account("again@example.ge");
+    await User.updateOne({ _id: used.user._id }, { $set: { trialUsedAt: new Date("2026-01-05") } });
+    await remove(used);
+    const again = await account("again@example.ge");
+    expect(again.user.trialUsedAt).toEqual(new Date("2026-01-05"));
+    expect(await trialDaysFor(again.id)).toBe(0);
+    // Deleting twice still remembers it, and the address itself is not kept.
+    await remove(again);
+    expect(await trialDaysFor((await account("again@example.ge")).id)).toBe(0);
+    expect(JSON.stringify(await UsedTrial.find().lean())).not.toContain("again@");
   });
 });

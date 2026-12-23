@@ -14,12 +14,13 @@ import { PublishedSite } from "../src/models/published-site";
 import { SiteMessage } from "../src/models/site-message";
 import { Subscription } from "../src/models/subscription";
 import { Template } from "../src/models/template";
+import { UsedTrial } from "../src/models/used-trial";
 import { User } from "../src/models/user";
 import { Website } from "../src/models/website";
 import { WebsiteVersion } from "../src/models/website-version";
 import { seedTemplates } from "../src/server/template-seed";
 
-const ALL_MODELS = [User, Website, Template, Subscription, AiUsage, WebsiteVersion, Media, PlatformSettings, PublishedSite, SiteMessage, Booking, AdminAction, HitCounter];
+const ALL_MODELS = [User, Website, Template, Subscription, AiUsage, WebsiteVersion, Media, PlatformSettings, PublishedSite, SiteMessage, Booking, AdminAction, HitCounter, UsedTrial];
 
 async function main() {
   const uri = process.env.MONGODB_URI;

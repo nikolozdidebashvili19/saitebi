@@ -6,9 +6,10 @@ import { nextCookies } from "better-auth/next-js";
 import { ObjectId, type Db, type MongoClient } from "mongodb";
 import { getServerEnv, requireEnv } from "@/lib/env";
 import { SITE_LOCALES } from "@/lib/domain";
-import { getMongoClient } from "@/server/db";
+import { deleteAccountData, deletionBlocker, earlierTrial } from "@/server/account-deletion";
+import { connectDb, getMongoClient } from "@/server/db";
 import { getMailer, type Mailer } from "@/server/email/mailer";
-import { passwordChangedEmail, passwordResetEmail, verificationEmail } from "@/server/email/templates";
+import { deleteAccountEmail, passwordChangedEmail, passwordResetEmail, verificationEmail } from "@/server/email/templates";
 
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 128;
@@ -22,6 +23,8 @@ export interface AuthDeps {
   /** Multi-document transactions; requires a replica set (Atlas has one). */
   transaction: boolean;
   mailer: Mailer;
+  /** Makes the Mongoose models usable; tests connect them on their own. */
+  connect?: () => Promise<unknown>;
   baseURL: string;
   secret: string;
   google?: { clientId: string; clientSecret: string };
@@ -91,6 +94,22 @@ export function createAuth(deps: AuthDeps) {
         locale: { type: "string", required: false, defaultValue: "ka", input: true },
         trialUsedAt: { type: "date", required: false, input: false },
       },
+      deleteUser: {
+        enabled: true,
+        deleteTokenExpiresIn: 60 * 60,
+        // Works for Google accounts too, which have no password to ask for.
+        sendDeleteAccountVerification: async ({ user, token }) => {
+          const url = new URL("/dashboard/account/delete", deps.baseURL);
+          url.searchParams.set("token", token);
+          await deps.mailer.send(deleteAccountEmail(user as RecipientUser, url.href));
+        },
+        beforeDelete: async (user) => {
+          await deps.connect?.();
+          const code = await deletionBlocker(user.id);
+          if (code) throw new APIError("FORBIDDEN", { message: "Account cannot be deleted", code });
+          await deleteAccountData(user.id, deps.secret);
+        },
+      },
     },
 
     session: {
@@ -107,6 +126,7 @@ export function createAuth(deps: AuthDeps) {
         "/sign-up/email": { window: 60, max: 3 },
         "/request-password-reset": { window: 300, max: 3 },
         "/send-verification-email": { window: 300, max: 3 },
+        "/delete-user": { window: 300, max: 5 },
       },
     },
 
@@ -114,9 +134,13 @@ export function createAuth(deps: AuthDeps) {
       user: {
         create: {
           // Never trust client-supplied privileges, whatever the field config says.
-          before: async (user) => ({
-            data: { ...user, role: "user", status: "active", locale: normalizeLocale(user.locale) },
-          }),
+          before: async (user) => {
+            await deps.connect?.();
+            const trialUsedAt = await earlierTrial(user.email, deps.secret);
+            return {
+              data: { ...user, role: "user", status: "active", locale: normalizeLocale(user.locale), ...(trialUsedAt && { trialUsedAt }) },
+            };
+          },
         },
       },
       session: {
@@ -157,6 +181,7 @@ export function getAuth(): Auth {
     client,
     transaction: true,
     mailer: getMailer(),
+    connect: connectDb,
     baseURL: env.BETTER_AUTH_URL,
     secret: requireEnv("BETTER_AUTH_SECRET"),
     google:

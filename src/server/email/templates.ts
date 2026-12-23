@@ -78,6 +78,12 @@ export function passwordChangedEmail(recipient: Recipient, url: string): EmailMe
   return layout({ recipient, subject: t.passwordChangedSubject, body: t.passwordChangedBody, button: t.passwordChangedButton, url, footer: t.passwordChangedHint });
 }
 
+/** Leads to the page where the owner confirms that the account should be deleted. */
+export function deleteAccountEmail(recipient: Recipient, url: string): EmailMessage {
+  const t = messagesFor(recipient.locale).emails;
+  return layout({ recipient, subject: t.deleteAccountSubject, body: t.deleteAccountBody, button: t.deleteAccountButton, url, footer: t.deleteAccountHint });
+}
+
 /** Tells the old address that support moved the account to another one, which is not named here. */
 export function emailChangedEmail(recipient: Recipient, supportEmail?: string): EmailMessage {
   const t = messagesFor(recipient.locale).emails;

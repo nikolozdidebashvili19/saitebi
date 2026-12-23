@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { DeletionBlocked, RequestAccountDeletion } from "@/components/auth/delete-account";
 import { ProfileForm } from "@/components/auth/profile-form";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { VerifyEmailBanner } from "@/components/auth/verify-email-banner";
@@ -8,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getMessages } from "@/i18n/server";
+import { deletionBlocker } from "@/server/account-deletion";
 import { requireUserPage } from "@/server/session";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -17,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function AccountPage() {
   const user = await requireUserPage("/dashboard/account");
-  const { t } = await getMessages();
+  const [{ t }, blocker] = await Promise.all([getMessages(), deletionBlocker(user.id)]);
   const ta = t.account;
 
   return (
@@ -42,6 +44,9 @@ export default async function AccountPage() {
           <Link href="/forgot-password" className={buttonClasses("secondary", "md")}>
             {t.auth.forgotSubmit}
           </Link>
+        </Row>
+        <Row title={ta.deleteTitle} text={ta.deleteText}>
+          {blocker ? <DeletionBlocked blocker={blocker} t={t} /> : <RequestAccountDeletion email={user.email} t={t} />}
         </Row>
       </Card>
     </div>
