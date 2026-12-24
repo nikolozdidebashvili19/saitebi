@@ -82,8 +82,14 @@ export const HEADING_FONTS = [
   "poster_sans",
   "heavy_sans",
   "heavy_serif",
+  "light_sans",
+  "caps_serif",
 ] as const;
 export const BODY_FONTS = ["sans", "serif", "friendly_sans"] as const;
+
+/** Patterns that run across the page; drawn in site/patterns.tsx. */
+export const TRIMS = ["cloth", "mosaic", "stripe", "zigzag", "film", "ticket", "airmail", "ridge", "check", "bubbles", "scallop", "bars", "ticks", "vine", "swatches"] as const;
+export type Trim = (typeof TRIMS)[number];
 
 export const themeSchema = z.object({
   mode: z.enum(["light", "dark"]),
@@ -95,12 +101,16 @@ export const themeSchema = z.object({
     primary: hex,
     primaryText: hex,
     border: hex,
+    /** A second color, for patterns and the offers; designs without one use the main color. */
+    accent: hex.optional(),
   }),
   fonts: z.object({ heading: z.enum(HEADING_FONTS), body: z.enum(BODY_FONTS) }),
   radius: z.enum(["none", "sm", "md", "lg"]),
   spacing: z.enum(["compact", "comfortable", "spacious"]),
-  /** Where section headings stand: above the content, beside it, or on a painted band. */
-  headings: z.enum(["top", "side", "band"]).default("top"),
+  /** Where section headings stand: above the content, beside it, on a painted band, or in the middle. */
+  headings: z.enum(["top", "side", "band", "center"]).default("top"),
+  /** Pattern above the footer. */
+  trim: z.enum(TRIMS).optional(),
   /** Floating contact buttons; numbers come from the business info. */
   floatingActions: z.object({ call: z.boolean(), whatsapp: z.boolean() }),
 });
@@ -126,9 +136,9 @@ function section<T extends string, V extends readonly [string, ...string[]], P e
 
 export const SECTION_VARIANTS = {
   navigation: ["simple", "centered", "split"],
-  hero: ["full_image", "split", "centered", "minimal", "poster", "block", "framed", "awning", "plate", "slant", "printed", "tiles", "arch"],
-  about: ["text", "image_left", "image_right", "statement"],
-  services: ["list", "cards", "grid", "rows"],
+  hero: ["full_image", "split", "centered", "minimal", "poster", "block", "framed", "awning", "plate", "slant", "printed", "tiles", "arch", "swatches", "mosaic", "pole", "week", "pass", "panels", "cloth", "seal", "snapshots", "receipt", "postcard", "ridge", "bubbles", "numberplate", "film", "spine"],
+  about: ["text", "image_left", "image_right", "statement", "overlap"],
+  services: ["list", "cards", "grid", "rows", "chips"],
   products: ["cards", "grid"],
   offers: ["cards", "banner"],
   gallery: ["grid", "masonry", "carousel", "rows"],

@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import type { Theme } from "@/lib/site/content-schema";
+import { accentText } from "@/lib/site/contrast";
 import { BODY_FONT_STACK, HEADING_FONT_STACK } from "./fonts";
 
 const RADIUS: Record<Theme["radius"], string> = { none: "0px", sm: "4px", md: "10px", lg: "22px" };
@@ -35,6 +36,8 @@ const HEADING_LOOK: Record<Theme["fonts"]["heading"], HeadingLook> = {
   poster_sans: { weight: 900, stretch: "62.5%", tracking: "-0.01em", leading: 0.98, letter: 0.68, display: "clamp(3.1rem, min(7.5vw, 13svh), 6rem)", title: "clamp(2.5rem, 5.6vw, 5rem)" },
   heavy_sans: { weight: 850, stretch: "88%", tracking: "-0.035em", leading: 1.06, letter: 0.68, display: "clamp(2.5rem, 6vw, 5.5rem)", title: "clamp(2rem, 3.8vw, 3.25rem)" },
   heavy_serif: { weight: 900, stretch: "70%", tracking: "-0.015em", leading: 1.04, letter: 0.66, display: "clamp(2.75rem, 6.6vw, 6rem)", title: "clamp(2.2rem, 4.2vw, 3.75rem)" },
+  light_sans: { weight: 300, stretch: "85%", tracking: "-0.035em", leading: 1.08, letter: 0.62, display: "clamp(2.8rem, 6.6vw, 6rem)", title: "clamp(2.1rem, 4.2vw, 3.75rem)" },
+  caps_serif: { weight: 500, stretch: "75%", tracking: "0.01em", leading: 1.12, letter: 0.74, display: "clamp(2.4rem, 5.4vw, 5rem)", title: "clamp(1.8rem, 3.4vw, 3rem)" },
 };
 
 /** The theme as CSS custom properties on the site root; every section reads these. */
@@ -49,6 +52,8 @@ export function themeStyle(theme: Omit<Theme, "floatingActions">): CSSProperties
     "--site-primary": theme.colors.primary,
     "--site-primary-text": theme.colors.primaryText,
     "--site-border": theme.colors.border,
+    "--site-accent": theme.colors.accent ?? theme.colors.primary,
+    "--site-accent-text": theme.colors.accent ? accentText(theme.colors) : theme.colors.primaryText,
     "--site-radius": RADIUS[theme.radius],
     "--site-space": `clamp(${spaceSm}, 9vw, ${spaceLg})`,
     "--site-heading-font": HEADING_FONT_STACK[theme.fonts.heading],
@@ -78,6 +83,24 @@ export const SLANT = {
   "--slant-photo-narrow": "polygon(0 0, 100% 0, 100% 70%, 0 92%)",
   "--slant-stripe-narrow": "polygon(0 91.5%, 100% 69.5%, 100% 78%, 0 100%)",
 } as CSSProperties;
+
+/** An eight-pointed star: two squares, one turned by 45°. */
+export const OCTAGRAM: CSSProperties = {
+  clipPath: `polygon(${Array.from({ length: 16 }, (_, i) => {
+    const reach = i % 2 ? 41.42 : 50;
+    const angle = (i * Math.PI) / 8;
+    return `${(50 + reach * Math.sin(angle)).toFixed(2)}% ${(50 - reach * Math.cos(angle)).toFixed(2)}%`;
+  }).join(", ")})`,
+};
+
+/** Five tall slots a photo is seen through. */
+export const STRIPS: CSSProperties = {
+  mask: `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" preserveAspectRatio="none"><path d="M0 90h175v830H0zM195 130h175v870H195zM390 0h175v850H390zM585 90h175v910H585zM780 0h220v770H780z"/></svg>')}") 0 0 / 100% 100% no-repeat`,
+};
+
+/** A shade between the two colors of a design, for the cards of a color chart. */
+export const swatchColor = (i: number, count: number): string =>
+  `color-mix(in oklab, var(--site-primary) ${Math.round(100 - (i / Math.max(count - 1, 1)) * 100)}%, var(--site-accent))`;
 
 /** The look of a heading, for small previews drawn outside a website. */
 export const HEADING_STYLE = {

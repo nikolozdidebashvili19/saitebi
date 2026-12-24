@@ -69,7 +69,7 @@ describe("applyEditOperations", () => {
     const c = content();
     const theme = {
       op: "set_theme" as const,
-      colors: { background: null, surface: null, text: null, mutedText: null, primary: "#7A2E3B", primaryText: "#FFFFFF", border: null },
+      colors: { background: null, surface: null, text: null, mutedText: null, primary: "#7A2E3B", primaryText: "#FFFFFF", border: null, accent: null },
       headingFont: "modern_sans" as const,
       bodyFont: null,
       radius: "md" as const,

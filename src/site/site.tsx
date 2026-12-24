@@ -1,7 +1,9 @@
+import { Fragment } from "react";
 import type { Section } from "@/lib/site/content-schema";
 import { cn } from "@/lib/cn";
 import { SITE_FONT_VARIABLES } from "./fonts";
 import { phoneDigits, type RenderContext } from "./render-context";
+import { Trim } from "./patterns";
 import { Booking, Contact, Footer, MapSection } from "./sections/contact";
 import { Navigation } from "./sections/header";
 import { Hero } from "./sections/hero";
@@ -84,6 +86,7 @@ function FloatingActions({ ctx }: { ctx: RenderContext }) {
  * the editor canvas and the published site; `ctx.mode` only toggles forms.
  */
 export function Site({ ctx, url, className }: { ctx: RenderContext; url?: string; className?: string }) {
+  const trim = ctx.content.theme.trim;
   const firstContent = ctx.content.sections.find((s) => s.type !== "navigation");
   return (
     <div lang={ctx.locale} style={themeStyle(ctx.content.theme)} className={cn("s-root", SITE_FONT_VARIABLES, className)}>
@@ -93,7 +96,10 @@ export function Site({ ctx, url, className }: { ctx: RenderContext; url?: string
         </a>
       )}
       {ctx.content.sections.map((section) => (
-        <SectionView key={section.id} section={section} ctx={ctx} />
+        <Fragment key={section.id}>
+          {(section.type === "footer" || section.type === "offers") && trim && <Trim name={trim} />}
+          <SectionView section={section} ctx={ctx} />
+        </Fragment>
       ))}
       <FloatingActions ctx={ctx} />
       <script

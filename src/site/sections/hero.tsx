@@ -1,16 +1,15 @@
-import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import type { SectionOf } from "@/lib/site/content-schema";
 import { headingText, text, type RenderContext } from "../render-context";
 import { ActionLink, Container, Heading, SiteImg, type SectionProps as Props } from "../ui";
 import { PAINTED_LAYOUTS } from "./hero-layouts";
-import { COVER, Facts, firstPrices } from "./hero-parts";
+import { COVER, Facts, firstPrices, type HeroParts } from "./hero-parts";
 
 /** The words of the opening screen, for the layouts to place. */
 function heroWords(p: SectionOf<"hero">["props"], ctx: RenderContext) {
   const eyebrow = text(ctx, p.eyebrow);
   const subheading = text(ctx, p.subheading);
-  const heading = (size: "s-display" | "s-display-half", className?: string): ReactNode => (
+  const heading: HeroParts["heading"] = (size, className) => (
     <Heading as="h1" size={size} className={className}>
       {headingText(ctx, p.heading)}
     </Heading>

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import type { ImageRef } from "@/lib/site/content-schema";
 import { groupOpenDays, isAllDay } from "@/lib/working-hours";
 import { formatPrice, phoneDigits, text, type RenderContext } from "../render-context";
 
@@ -7,20 +8,23 @@ import { formatPrice, phoneDigits, text, type RenderContext } from "../render-co
 export interface HeroParts {
   frame: { id: string; "data-node-id": string };
   ctx: RenderContext;
-  heading: (size: "s-display" | "s-display-half", className?: string) => ReactNode;
+  heading: (size: "s-display" | "s-display-half" | "s-title", className?: string) => ReactNode;
   lead: ReactNode;
   actions: ReactNode;
   hasImage: boolean;
   photo: (sizes: string, className: string) => ReactNode;
 }
 
+/** Lines words beside a full-bleed photo up with the rest of the page. */
+export const EDGE_LEFT = "lg:pl-[max(2rem,calc(50vw-38rem))]";
 export const COVER = "s-reveal size-full object-cover";
 
 /** Where the business is, when it is open and its number: what most visitors came for. */
-export function Facts({ ctx, className }: { ctx: RenderContext; className?: string }) {
-  const { address, phone, workingHours } = ctx.info;
+export function Facts({ ctx, className, hours: withHours = true, phone: withPhone = true }: { ctx: RenderContext; className?: string; hours?: boolean; phone?: boolean }) {
+  const { address, workingHours } = ctx.info;
+  const phone = withPhone && ctx.info.phone;
   const days = ctx.t.calendar.weekdays;
-  const hours = groupOpenDays(workingHours ?? []);
+  const hours = withHours ? groupOpenDays(workingHours ?? []) : [];
   if (!address && !phone && hours.length === 0) return null;
   return (
     <div className={cn("flex flex-col gap-3", className)}>
@@ -45,6 +49,11 @@ export function Facts({ ctx, className }: { ctx: RenderContext; className?: stri
       )}
     </div>
   );
+}
+
+/** Photos of the gallery that still exist, for the opening screens that show several. */
+export function galleryPhotos(ctx: RenderContext, max: number): ImageRef[] {
+  return ctx.content.sections.flatMap((s) => (s.type === "gallery" ? s.props.images : [])).filter((image) => ctx.media[image.mediaId]).slice(0, max);
 }
 
 export interface Priced {

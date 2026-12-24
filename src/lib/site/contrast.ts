@@ -19,6 +19,11 @@ export function contrastRatio(a: string, b: string): number {
 /** WCAG AA for normal text. */
 export const MIN_TEXT_CONTRAST = 4.5;
 
+/** The text on the second color: whichever of the page's two colors reads better on it. */
+export function accentText({ text, background, accent }: Theme["colors"]): string {
+  return !accent || contrastRatio(text, accent) >= contrastRatio(background, accent) ? text : background;
+}
+
 /** Color pairs that carry text, with their contrast; used to reject unreadable themes. */
 export function themeContrastIssues(colors: Theme["colors"]): string[] {
   const pairs: [string, string, string][] = [
@@ -27,6 +32,7 @@ export function themeContrastIssues(colors: Theme["colors"]): string[] {
     ["mutedText/background", colors.mutedText, colors.background],
     ["mutedText/surface", colors.mutedText, colors.surface],
     ["primaryText/primary", colors.primaryText, colors.primary],
+    ...(colors.accent ? [["text/accent", accentText(colors), colors.accent] as [string, string, string]] : []),
   ];
   return pairs
     .filter(([, fg, bg]) => contrastRatio(fg, bg) < MIN_TEXT_CONTRAST)

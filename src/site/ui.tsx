@@ -24,7 +24,7 @@ export function Heading({ as: Tag = "h2", size = "s-title", className, children 
 
 /**
  * Outer frame of a content section: anchor and editor id, spacing, and the heading where the
- * theme puts it — above the content, beside it, or on a painted band across the page.
+ * theme puts it — above the content, beside it, in the middle, or on a painted band across the page.
  */
 export function SectionShell({
   id,
@@ -39,7 +39,7 @@ export function SectionShell({
   ctx: RenderContext;
   heading?: LocalizedText;
   intro?: LocalizedText;
-  tone?: "bg" | "surface" | "primary";
+  tone?: "bg" | "surface" | "primary" | "accent";
   /** For content that needs the page's whole width or a heading of its own beside it. */
   layout?: Theme["headings"];
   children: ReactNode;
@@ -48,7 +48,8 @@ export function SectionShell({
   const i = text(ctx, intro);
   const title = h && <Heading>{h}</Heading>;
   const lead = i && <p className="s-muted max-w-[60ch] text-lg">{i}</p>;
-  const wall = tone === "surface" ? "s-surface" : tone === "primary" ? "s-primary" : undefined;
+  const wall = tone === "surface" ? "s-surface" : tone === "primary" ? "s-primary" : tone === "accent" ? "s-accent" : undefined;
+  const painted = tone === "primary" || tone === "accent";
   const frame = { id, "data-node-id": id };
 
   if (!h && !i) {
@@ -58,7 +59,7 @@ export function SectionShell({
       </section>
     );
   }
-  if (layout === "band" && tone !== "primary") {
+  if (layout === "band" && !painted) {
     return (
       <section {...frame}>
         <div className="s-surface py-8 sm:py-11">
@@ -68,6 +69,19 @@ export function SectionShell({
           </Container>
         </div>
         <Container className="pt-9 pb-[var(--site-space)] sm:pt-14">{children}</Container>
+      </section>
+    );
+  }
+  if (layout === "center") {
+    return (
+      <section {...frame} className={cn("s-section", wall)}>
+        <Container>
+          <div className="mx-auto mb-9 flex max-w-4xl flex-col items-center gap-4 text-center sm:mb-14">
+            {title}
+            {lead}
+          </div>
+          {children}
+        </Container>
       </section>
     );
   }

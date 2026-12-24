@@ -84,6 +84,16 @@
   background: var(--site-primary-text);
   color: var(--site-primary);
 }
+/* A block in the second color. */
+.s-accent {
+  --site-border: color-mix(in srgb, currentColor 32%, var(--site-accent));
+  --site-muted: currentColor;
+  background: var(--site-accent);
+  color: var(--site-accent-text);
+}
+.s-accent :is(a, summary):focus-visible {
+  outline-color: currentColor;
+}
 .s-border {
   border-color: var(--site-border);
 }
@@ -202,7 +212,75 @@
   }
 }
 
+/* Stripes climbing a barber's pole. */
+.s-pole {
+  --turn: 5.5rem;
+  /* A quarter of a turn, measured across the stripes, so that each tile meets the next. */
+  --stripe: calc(var(--turn) * cos(38deg) / 4);
+  background: repeating-linear-gradient(-38deg, var(--site-primary) 0 var(--stripe), var(--site-bg) 0 calc(var(--stripe) * 2), var(--site-text) 0 calc(var(--stripe) * 3), var(--site-bg) 0 calc(var(--stripe) * 4)) 0 0 / 100% var(--turn);
+  animation: s-pole 5s linear infinite;
+}
+@keyframes s-pole {
+  to {
+    background-position-y: calc(var(--turn) * -1);
+  }
+}
+
+/* A card in a color chart: on wide screens they stand at different heights. */
+@media (min-width: 1024px) {
+  .s-swatch {
+    height: var(--h);
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .s-swatch:hover {
+    transform: translateY(-0.6rem);
+  }
+}
+
+/* Paper torn off along a toothed edge. */
+.s-receipt {
+  mask: linear-gradient(#000 0 0) top / 100% calc(100% - 9px) no-repeat, conic-gradient(from -45deg at 50% 100%, #000 0 90deg, transparent 0) bottom center / 20px 10px repeat-x;
+}
+
+/* The striped edge of an airmail envelope. */
+.s-airmail {
+  background: repeating-linear-gradient(-45deg, var(--site-primary) 0 1.4rem, var(--site-bg) 0 2.1rem, var(--site-accent) 0 3.5rem, var(--site-bg) 0 4.2rem);
+}
+
+/* A postage stamp: a row of holes along every side. */
+.s-stamp {
+  mask: radial-gradient(circle, transparent 3.5px, #000 4px) -6px -6px / 12px 12px;
+  mask: conic-gradient(#000 0 0) center / calc(100% - 12px) calc(100% - 12px) no-repeat, radial-gradient(circle, transparent 3.5px, #000 4px) -6px -6px / 12px 12px round;
+}
+
+/* Address lines ruled on a postcard. */
+.s-lines > *,
+.s-lines > ul > li {
+  border-bottom: 1px solid var(--site-border);
+  padding-block: 0.55rem;
+}
+.s-lines > ul {
+  border: 0;
+  padding: 0;
+}
+
+/* A name running up the side of the page, as large as its height allows. */
+.s-spine {
+  --run: 112vw;
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+  line-height: 1.05;
+  font-size: min(calc(var(--run) / (var(--letters) * 0.66)), 24vw);
+}
+@media (min-width: 1024px) {
+  .s-spine {
+    --run: 84svh;
+    font-size: min(calc(var(--run) / (var(--letters) * 0.66)), 15vw);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .s-pole,
   .s-reveal {
     animation: none;
   }

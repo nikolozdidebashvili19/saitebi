@@ -290,14 +290,14 @@ export function DesignPanel({ content, onChange, ctx }: Pick<PanelProps, "conten
     <div className="flex flex-col gap-6">
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-2 text-sm font-medium">{td.colors}</legend>
-        {(Object.keys(theme.colors) as (keyof Theme["colors"])[]).map((key) => (
+        {(Object.entries(theme.colors) as [keyof Theme["colors"], string][]).map(([key, value]) => (
           <label key={key} className="flex items-center justify-between gap-3 text-sm">
             {td.colorNames[key]}
             <span className="flex items-center gap-2">
-              <span className="text-xs text-muted tabular-nums">{theme.colors[key]}</span>
+              <span className="text-xs text-muted tabular-nums">{value}</span>
               <input
                 type="color"
-                value={theme.colors[key]}
+                value={value}
                 onChange={(e) => setTheme({ colors: { ...theme.colors, [key]: e.target.value.toUpperCase() } })}
                 className="size-8 cursor-pointer appearance-none overflow-hidden rounded-lg border border-border-strong bg-transparent p-0 [&::-moz-color-swatch]:border-0 [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0"
               />

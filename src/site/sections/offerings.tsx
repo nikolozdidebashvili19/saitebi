@@ -3,7 +3,7 @@ import { format } from "@/i18n/format";
 import { cn } from "@/lib/cn";
 import type { ImageRef, SectionOf } from "@/lib/site/content-schema";
 import { formatDate, formatPrice, headingText, text, type RenderContext } from "../render-context";
-import { Heading, PriceLine, Prose, SectionShell, SiteImg, type SectionProps as Props } from "../ui";
+import { Container, Heading, PriceLine, Prose, SectionShell, SiteImg, type SectionProps as Props } from "../ui";
 
 /** Wide layouts keep the page's whole width where the theme would set the heading beside them. */
 const fullWidth = (ctx: RenderContext): "top" | undefined => (ctx.content.theme.headings === "side" ? "top" : undefined);
@@ -21,7 +21,7 @@ export function About({ section, ctx }: Props<"about">) {
   if (variant === "text") {
     return (
       <SectionShell id={section.id} ctx={ctx} heading={p.heading} layout={ctx.content.theme.headings === "top" ? "side" : undefined}>
-        <Prose value={body} className="text-xl leading-relaxed" />
+        <Prose value={body} className={cn("text-xl leading-relaxed", ctx.content.theme.headings === "center" && "text-center text-balance [&>*]:mx-auto")} />
       </SectionShell>
     );
   }
@@ -31,6 +31,20 @@ export function About({ section, ctx }: Props<"about">) {
         <Prose value={body} className="text-xl leading-relaxed sm:text-2xl" />
         <SiteImg ctx={ctx} image={p.image} sizes="(min-width: 1024px) 60vw, 100vw" className="s-radius mt-12 aspect-[4/3] w-full object-cover sm:aspect-[16/9]" />
       </SectionShell>
+    );
+  }
+  // A wide photo with the words on a painted panel over its corner.
+  if (variant === "overlap") {
+    return (
+      <section id={section.id} data-node-id={section.id} className="s-section">
+        <Container className="grid lg:grid-cols-12 lg:items-end">
+          <SiteImg ctx={ctx} image={p.image} sizes="(min-width: 1024px) 60vw, 100vw" className="s-radius aspect-[4/3] w-full object-cover lg:col-span-8 lg:col-start-1 lg:row-start-1 lg:aspect-[16/11]" />
+          <div className="s-primary s-radius relative -mt-10 ml-5 flex flex-col gap-5 p-6 sm:ml-16 sm:p-10 lg:col-span-6 lg:col-start-7 lg:row-start-1 lg:mt-24 lg:-mb-12 lg:ml-0">
+            <Heading>{headingText(ctx, p.heading)}</Heading>
+            <Prose value={body} className="text-lg" />
+          </div>
+        </Container>
+      </section>
     );
   }
   // The photo runs to the window's edge on its side; the words keep the page's margin on the other.
@@ -93,6 +107,31 @@ export function Services({ section, ctx }: Props<"services">) {
                   {item.durationMinutes && <span className="s-muted">{minutes(item.durationMinutes)}</span>}
                   {item.price && <span className="text-xl font-bold sm:text-2xl">{formatPrice(ctx, item.price)}</span>}
                 </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </SectionShell>
+    );
+  }
+
+  // Labels of different lengths, set one after another like words in a line.
+  if (section.variant === "chips") {
+    const paint = ["s-primary", "s-surface", ctx.content.theme.colors.accent ? "s-accent" : "s-surface"];
+    return (
+      <SectionShell {...head} layout={fullWidth(ctx)}>
+        <ul className={cn("flex flex-wrap gap-2.5 sm:gap-3.5", ctx.content.theme.headings === "center" && "justify-center")}>
+          {p.items.map((item, i) => (
+            <li key={item.id} data-node-id={item.id} className={cn("flex max-w-full items-center gap-4 rounded-[1.75rem] py-3 pr-6 sm:gap-5 sm:rounded-[2.75rem] sm:py-4.5 sm:pr-9", ctx.media[item.image?.mediaId ?? ""] ? "pl-3 sm:pl-4.5" : "pl-6 sm:pl-9", paint[i % 3])}>
+              <SiteImg ctx={ctx} image={item.image} sizes="80px" className="size-14 shrink-0 rounded-full object-cover sm:size-18" />
+              <div className="min-w-0">
+                <p className="flex flex-wrap items-baseline gap-x-4">
+                  <span className="s-heading min-w-0 text-[clamp(1.35rem,2.6vw,2.25rem)]">{headingText(ctx, item.name)}</span>
+                  {item.price && <span className="text-lg font-bold whitespace-nowrap tabular-nums sm:text-xl">{formatPrice(ctx, item.price)}</span>}
+                </p>
+                {(item.description || item.durationMinutes) && (
+                  <p className="s-muted max-w-[44ch]">{[text(ctx, item.description), minutes(item.durationMinutes)].filter(Boolean).join(" · ")}</p>
+                )}
               </div>
             </li>
           ))}
@@ -184,12 +223,13 @@ export function Products({ section, ctx }: Props<"products">) {
 export function Offers({ section, ctx }: Props<"offers">) {
   const p = section.props;
   const banner = section.variant === "banner";
+  const centered = ctx.content.theme.headings === "center";
   return (
-    <SectionShell id={section.id} ctx={ctx} heading={p.heading} tone="primary" layout={banner ? "top" : "side"}>
+    <SectionShell id={section.id} ctx={ctx} heading={p.heading} tone={ctx.content.theme.colors.accent ? "accent" : "primary"} layout={!banner ? "side" : centered ? "center" : "top"}>
       <ul className="border-b border-current">
         {p.items.map((item) => (
-          <li key={item.id} data-node-id={item.id} className="flex flex-wrap items-baseline justify-between gap-x-10 gap-y-2 border-t border-current py-6">
-            <div className="min-w-0 flex-1 basis-60">
+          <li key={item.id} data-node-id={item.id} className={cn("border-t border-current py-6", banner && centered ? "flex flex-col items-center gap-3 text-center" : "flex flex-wrap items-baseline justify-between gap-x-10 gap-y-2")}>
+            <div className={cn("min-w-0", banner && centered ? "flex w-full flex-col items-center" : "flex-1 basis-60")}>
               <Heading as="p" size={banner ? "s-title" : "s-item"}>
                 {headingText(ctx, item.title)}
               </Heading>

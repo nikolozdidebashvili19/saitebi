@@ -2,9 +2,9 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { AWNING, SLANT } from "../theme";
 import { Container, SiteImg } from "../ui";
-import { COVER, Facts, firstPrices, type HeroParts } from "./hero-parts";
-
-const EDGE_LEFT = "lg:pl-[max(2rem,calc(50vw-38rem))]";
+import { Bubbles, Pass, Postcard, Receipt, Ridge, Snapshots, Spine } from "./hero-papers";
+import { COVER, EDGE_LEFT, Facts, firstPrices, galleryPhotos, type HeroParts } from "./hero-parts";
+import { Cloth, Film, Mosaic, NumberPlate, Panels, Pole, Seal, Swatches, Week } from "./hero-signs";
 
 /** A shop seen from the street: the sign, a striped awning, and the photo in the window under it. */
 function Awning({ frame, ctx, heading, lead, actions, hasImage, photo }: HeroParts) {
@@ -104,7 +104,7 @@ function Printed({ frame, ctx, heading, lead, actions, hasImage, photo }: HeroPa
 
 /** A tiled wall: the name, photos, prices and facts each on a tile of their own. */
 function Tiles({ frame, ctx, heading, lead, actions, hasImage, photo }: HeroParts) {
-  const gallery = ctx.content.sections.flatMap((s) => (s.type === "gallery" ? s.props.images : [])).filter((image) => ctx.media[image.mediaId]).slice(0, 2);
+  const gallery = galleryPhotos(ctx, 2);
   const prices = firstPrices(ctx, 4 - gallery.length);
   const small: ReactNode[] = [
     ...prices.map((item, i) => (
@@ -158,4 +158,27 @@ function Arch({ frame, ctx, heading, lead, actions, hasImage, photo }: HeroParts
   );
 }
 
-export const PAINTED_LAYOUTS = { awning: Awning, plate: Plate, slant: Slant, printed: Printed, tiles: Tiles, arch: Arch };
+export const PAINTED_LAYOUTS = {
+  awning: Awning,
+  plate: Plate,
+  slant: Slant,
+  printed: Printed,
+  tiles: Tiles,
+  arch: Arch,
+  swatches: Swatches,
+  mosaic: Mosaic,
+  pole: Pole,
+  week: Week,
+  pass: Pass,
+  panels: Panels,
+  cloth: Cloth,
+  seal: Seal,
+  snapshots: Snapshots,
+  receipt: Receipt,
+  postcard: Postcard,
+  ridge: Ridge,
+  bubbles: Bubbles,
+  numberplate: NumberPlate,
+  film: Film,
+  spine: Spine,
+};

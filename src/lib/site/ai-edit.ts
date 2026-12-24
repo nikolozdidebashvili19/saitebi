@@ -44,6 +44,7 @@ export function editOperationsSchema(languages: SiteLocale[]) {
         primary: hex.nullable(),
         primaryText: hex.nullable(),
         border: hex.nullable(),
+        accent: hex.nullable(),
       }),
       headingFont: z.enum(HEADING_FONTS).nullable(),
       bodyFont: z.enum(BODY_FONTS).nullable(),

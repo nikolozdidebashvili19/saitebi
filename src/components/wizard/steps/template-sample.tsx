@@ -7,6 +7,7 @@ import type { TemplateSummary } from "@/server/templates";
 import { headline } from "@/site/render-context";
 import { AWNING, HEADING_STYLE, SLANT, themeStyle } from "@/site/theme";
 import type { SampleItems } from "../sample-items";
+import { themedOpenings } from "./template-sample-openings";
 
 const PRIMARY = { background: "var(--site-primary)", color: "var(--site-primary-text)" };
 const SURFACE = { background: "var(--site-surface)" };
@@ -198,6 +199,7 @@ export function TemplateSample({
     );
 
   const opening = {
+    ...themedOpenings({ name: headline(theme, name), phone: facts.find((fact) => /^[+\d\s()-]+$/.test(fact)) ?? "", title, photo, words, button, leaders, items, dark: theme.mode === "dark" }),
     poster: (
       <>
         <div className="flex flex-col gap-2.5 px-5 pt-1 pb-4">
@@ -375,7 +377,7 @@ export function TemplateSample({
       {nav}
       {opening}
       {/* Some opening screens already have the prices. */}
-      {!["minimal", "printed", "tiles"].includes(hero) && next}
+      {!["minimal", "printed", "tiles", "swatches", "receipt"].includes(hero) && next}
     </div>
   );
 }
