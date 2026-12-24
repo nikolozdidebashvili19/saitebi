@@ -46,9 +46,10 @@ function ownerFilter(userId: string, websiteId: string) {
 }
 
 export async function listWebsites(userId: string) {
-  return Website.find({ userId: toObjectId(userId) })
+  const websites = await Website.find({ userId: toObjectId(userId) })
     .sort({ createdAt: -1 })
     .lean();
+  return Promise.all(websites.map((website) => closeDeadGeneration(website)));
 }
 
 export async function createWebsite(userId: string, input: CreateWebsiteInput) {

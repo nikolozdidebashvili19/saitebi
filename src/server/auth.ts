@@ -1,6 +1,6 @@
 import "server-only";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
-import { betterAuth } from "better-auth";
+import { betterAuth, type BetterAuthPlugin } from "better-auth";
 import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { ObjectId, type Db, type MongoClient } from "mongodb";
@@ -8,7 +8,7 @@ import { getServerEnv, requireEnv } from "@/lib/env";
 import { SITE_LOCALES } from "@/lib/domain";
 import { deleteAccountData, deletionBlocker, earlierTrial } from "@/server/account-deletion";
 import { connectDb, getMongoClient } from "@/server/db";
-import { getMailer, type Mailer } from "@/server/email/mailer";
+import { getMailer, type EmailMessage, type Mailer } from "@/server/email/mailer";
 import { deleteAccountEmail, passwordChangedEmail, passwordResetEmail, verificationEmail } from "@/server/email/templates";
 
 export const PASSWORD_MIN_LENGTH = 8;
@@ -16,6 +16,31 @@ export const PASSWORD_MAX_LENGTH = 128;
 
 /** Error code returned to the client when a suspended account tries to sign in. */
 export const ACCOUNT_SUSPENDED = "ACCOUNT_SUSPENDED";
+
+/** Error code returned when the email a request exists for could not be sent. */
+export const EMAIL_NOT_SENT = "EMAIL_NOT_SENT";
+
+/**
+ * Better Auth logs a failed email and still answers "sent". This lets
+ * `EMAIL_NOT_SENT` through to the person waiting for the email. Any other
+ * failure is only logged as before: a verification email that fails must not
+ * make a finished sign-up look failed.
+ */
+const reportUnsentEmail = {
+  id: "report-unsent-email",
+  init: () => ({
+    context: {
+      runInBackgroundOrAwait: async (task: Promise<unknown> | void) => {
+        try {
+          await task;
+        } catch (error) {
+          if (error instanceof APIError && error.body?.code === EMAIL_NOT_SENT) throw error;
+          console.error("[auth] background task failed", error);
+        }
+      },
+    },
+  }),
+} satisfies BetterAuthPlugin;
 
 export interface AuthDeps {
   db: Db;
@@ -39,6 +64,14 @@ function normalizeLocale(value: unknown): string {
 
 export function createAuth(deps: AuthDeps) {
   const users = deps.db.collection("users");
+  const sendOrReport = async (message: EmailMessage) => {
+    try {
+      await deps.mailer.send(message);
+    } catch (error) {
+      console.error("[auth] email failed", error);
+      throw new APIError("BAD_GATEWAY", { message: "Email could not be sent", code: EMAIL_NOT_SENT });
+    }
+  };
 
   return betterAuth({
     appName: "Saiti",
@@ -61,7 +94,7 @@ export function createAuth(deps: AuthDeps) {
       resetPasswordTokenExpiresIn: 60 * 60,
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, url }) => {
-        await deps.mailer.send(passwordResetEmail(user as RecipientUser, url));
+        await sendOrReport(passwordResetEmail(user as RecipientUser, url));
       },
       onPasswordReset: async ({ user }) => {
         // Links from earlier requests would otherwise keep working for the rest of their hour.
@@ -101,7 +134,7 @@ export function createAuth(deps: AuthDeps) {
         sendDeleteAccountVerification: async ({ user, token }) => {
           const url = new URL("/dashboard/account/delete", deps.baseURL);
           url.searchParams.set("token", token);
-          await deps.mailer.send(deleteAccountEmail(user as RecipientUser, url.href));
+          await sendOrReport(deleteAccountEmail(user as RecipientUser, url.href));
         },
         beforeDelete: async (user) => {
           await deps.connect?.();
@@ -160,7 +193,7 @@ export function createAuth(deps: AuthDeps) {
       },
     },
 
-    plugins: deps.nextCookies === false ? [] : [nextCookies()],
+    plugins: [reportUnsentEmail, ...(deps.nextCookies === false ? [] : [nextCookies()])],
   });
 }
 

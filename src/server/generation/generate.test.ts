@@ -12,7 +12,7 @@ import type { SessionUser } from "@/server/access";
 import { setupTestDatabase } from "@/test/mongo";
 import { salonCopy } from "@/test/site-fixtures";
 import { seedTemplates } from "../template-seed";
-import { createWebsite, getOwnedWebsite, updateOwnedWebsite } from "../websites";
+import { createWebsite, getOwnedWebsite, listWebsites, updateOwnedWebsite } from "../websites";
 import { CopyError, type CopyRequest, type Copywriter } from "./copywriter";
 import { runGeneration, startGeneration } from "./generate";
 
@@ -143,6 +143,15 @@ describe("generation", () => {
 
     await generate(id, scripted("ok").writer);
     expect((await Website.findById(id).lean())!.status).toBe("ready");
+  });
+
+  it("shows a dead build as failed in the list of websites, and leaves a running one alone", async () => {
+    const [dead, running] = [await readySite(), await readySite()];
+    await startGeneration(user, dead, true);
+    await Website.updateOne({ _id: dead }, { $set: { "generation.startedAt": new Date(Date.now() - 7 * 60_000) } });
+    await Website.updateOne({ _id: running }, { $set: { status: "generating", "generation.startedAt": new Date() } });
+    const statuses = new Map((await listWebsites(user.id)).map((w) => [String(w._id), w.status]));
+    expect([statuses.get(dead), statuses.get(running)]).toEqual(["generation_failed", "generating"]);
   });
 
   it("does not build a website without the required information", async () => {

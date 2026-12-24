@@ -21,6 +21,7 @@ export type WebsiteFilter = (typeof WEBSITE_FILTERS)[number];
 export interface Owner {
   id: string;
   email: string;
+  suspended: boolean;
 }
 
 export interface AdminWebsite {
@@ -29,7 +30,7 @@ export interface AdminWebsite {
   businessType: BusinessType;
   status: WebsiteStatus;
   deployment: DeploymentStatus;
-  /** Visitors can open it: published, not suspended and paid for. */
+  /** Visitors can open it: published, paid for, and neither it nor its owner is suspended. */
   online: boolean;
   /** Set once an address has been chosen. */
   url: string | null;
@@ -41,8 +42,8 @@ export interface AdminWebsite {
 
 /** Accounts by id, with their email address. */
 export async function ownersOf(ids: Types.ObjectId[]): Promise<Map<string, Owner>> {
-  const users = await User.find({ _id: { $in: ids } }, { email: 1 }).lean();
-  return new Map(users.map((u) => [String(u._id), { id: String(u._id), email: u.email }]));
+  const users = await User.find({ _id: { $in: ids } }, { email: 1, status: 1 }).lean();
+  return new Map(users.map((u) => [String(u._id), { id: String(u._id), email: u.email, suspended: u.status === "suspended" }]));
 }
 
 async function toAdminWebsites(sites: (WebsiteDoc & { _id: Types.ObjectId })[]): Promise<AdminWebsite[]> {
@@ -59,6 +60,7 @@ async function toAdminWebsites(sites: (WebsiteDoc & { _id: Types.ObjectId })[]):
 
   return sites.map((site) => {
     const sub = bySite.get(String(site._id));
+    const owner = owners.get(String(site.userId)) ?? null;
     const deployment = site.deployment?.status ?? "unpublished";
     return {
       id: String(site._id),
@@ -66,10 +68,10 @@ async function toAdminWebsites(sites: (WebsiteDoc & { _id: Types.ObjectId })[]):
       businessType: site.businessType,
       status: site.status,
       deployment,
-      online: deployment === "published" && sub !== undefined && grantsAccess(sub),
+      online: deployment === "published" && !owner?.suspended && sub !== undefined && grantsAccess(sub),
       url: site.subdomain ? siteUrl(site.subdomain) : null,
       subscription: sub?.status ?? null,
-      owner: owners.get(String(site.userId)) ?? null,
+      owner,
       createdAt: site.createdAt.toISOString(),
     };
   });

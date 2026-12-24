@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { assembleSite, planContent } from "./assemble";
 import { websiteContentSchema, type SectionOf } from "./content-schema";
-import { addableSections, addItem, addSection, canMove, canRemove, locate, moveNode, moveSectionTo, nodeAt, removeNode, updateNode } from "./nodes";
+import { addableSections, addItem, addSection, canMove, canRemove, emptySections, locate, moveNode, moveSectionTo, nodeAt, removeNode, updateNode } from "./nodes";
 import { salonBlueprint, salonCopy, salonMedia, salonSource } from "@/test/site-fixtures";
 
 function content() {
@@ -42,6 +42,20 @@ describe("content nodes", () => {
     expect(addableSections(c)).toEqual([]);
     expect(types(c).at(-1)).toBe("footer");
     expect(websiteContentSchema.safeParse(c).success).toBe(true);
+  });
+
+  it("finds sections with nothing in them, and menu categories without dishes", () => {
+    let c = removeNode(content(), locate(content(), "services")!);
+    expect(emptySections(c)).toEqual([]);
+    for (const type of ["services", "gallery", "menu", "booking"] as const) if (addableSections(c).includes(type)) c = addSection(c, type, { ka: "სათაური" }, "table").content;
+    expect(emptySections(c)).toEqual(expect.arrayContaining(["services", "menu"]));
+    expect(emptySections(c)).not.toContain("booking");
+
+    const menuIndex = c.sections.findIndex((s) => s.type === "menu");
+    const category = addItem(c, menuIndex, "ka");
+    expect(emptySections(category.content)).toContain("menu");
+    const dish = addItem(category.content, menuIndex, "ka", { categoryIndex: 0 });
+    expect(emptySections(dish.content)).not.toContain("menu");
   });
 
   it("asks for the text of a new about section before saving", () => {

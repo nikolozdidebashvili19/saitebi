@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { format } from "@/i18n/format";
 import type { Messages } from "@/i18n/types";
 import { apiErrorMessage, apiRequest, type ApiResult } from "@/lib/api-client";
+import type { SectionType } from "@/lib/site/content-schema";
 import { subdomainSchema } from "@/lib/site-host";
 import type { PublishingInfo } from "@/server/publishing";
 
@@ -23,7 +24,10 @@ function lookup(messages: Record<string, string>, code: string | null | undefine
 }
 
 function errorText(result: Extract<ApiResult<unknown>, { ok: false }>, t: Messages): string {
-  const reason = (result.details as { reason?: string } | undefined)?.reason;
+  const { reason, sections } = (result.details ?? {}) as { reason?: string; sections?: SectionType[] };
+  if (reason === "empty_sections" && sections) {
+    return format(t.publishing.errors.empty_sections, { sections: sections.map((s) => t.generation.sectionNames[s]).join(", ") });
+  }
   return lookup(t.publishing.errors, reason) ?? apiErrorMessage(result.code, t.apiErrors);
 }
 

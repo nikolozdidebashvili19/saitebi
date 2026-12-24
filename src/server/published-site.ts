@@ -5,6 +5,7 @@ import type { SiteLocale } from "@/lib/domain";
 import type { WebsiteContent } from "@/lib/site/content-schema";
 import { subdomainSchema } from "@/lib/site-host";
 import { PublishedSite } from "@/models/published-site";
+import { User } from "@/models/user";
 import { Website } from "@/models/website";
 import { connectDb } from "@/server/db";
 import { publishedImages } from "@/server/media";
@@ -13,14 +14,22 @@ import { siteUrl } from "@/server/site-url";
 import { hasActiveSubscription } from "@/server/subscription-access";
 import type { RenderContext } from "@/site/render-context";
 
-/** Whether visitors may see a website now: published, not suspended, and paid for (or in its trial). */
-export async function isOnline(site: { _id: Types.ObjectId; deployment?: { status: string } | null }): Promise<boolean> {
+type SiteState = { _id: Types.ObjectId; userId: Types.ObjectId; deployment?: { status: string } | null };
+
+/** Neither the website nor its owner's account is suspended, and it is paid for (or in its trial). */
+async function mayBeShown(site: SiteState): Promise<boolean> {
   if (site.deployment?.status === "suspended") return false;
-  const [published, paid] = await Promise.all([
-    PublishedSite.exists({ websiteId: site._id }),
+  const [ownerSuspended, paid] = await Promise.all([
+    User.exists({ _id: site.userId, status: "suspended" }),
     hasActiveSubscription(site._id),
   ]);
-  return published !== null && paid;
+  return !ownerSuspended && paid;
+}
+
+/** Whether visitors may see a website now. */
+export async function isOnline(site: SiteState): Promise<boolean> {
+  const [published, allowed] = await Promise.all([PublishedSite.exists({ websiteId: site._id }), mayBeShown(site)]);
+  return published !== null && allowed;
 }
 
 /**
@@ -30,11 +39,11 @@ export async function isOnline(site: { _id: Types.ObjectId; deployment?: { statu
  */
 export async function findPublishedSite(subdomain: string) {
   if (!subdomainSchema.safeParse(subdomain).success) return null;
-  const site = await Website.findOne({ subdomain }, { deployment: 1 }).lean();
-  if (!site || site.deployment?.status === "suspended") return null;
-  const [published, paid] = await Promise.all([PublishedSite.findOne({ websiteId: site._id }).lean(), hasActiveSubscription(site._id)]);
+  const site = await Website.findOne({ subdomain }, { userId: 1, deployment: 1 }).lean();
+  if (!site) return null;
+  const [published, allowed] = await Promise.all([PublishedSite.findOne({ websiteId: site._id }).lean(), mayBeShown(site)]);
   // Rendering uses the website's own id (forms post to it).
-  return published && paid ? { ...published, _id: published.websiteId } : null;
+  return published && allowed ? { ...published, _id: published.websiteId } : null;
 }
 
 /** Cached per request: layout, metadata and page share one lookup. */

@@ -27,6 +27,12 @@ beforeAll(() => {
   });
 });
 
+/** The same accounts, but no email gets through. */
+const brokenMail = () =>
+  createAuth({
+    db: mongoose.connection.getClient().db(), transaction: false, mailer: { send: async () => { throw new Error("down"); } }, baseURL: "http://localhost:3000", secret: SECRET, nextCookies: false,
+  });
+
 function lastLinkTo(email: string): URL {
   const message = sent.filter((m) => m.to === email).at(-1);
   if (!message) throw new Error(`no email sent to ${email}`);
@@ -200,14 +206,26 @@ describe("password reset", () => {
     await signUp("nomail@example.ge");
     const token = await requestToken(auth, "nomail@example.ge");
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
-    const broken = createAuth({
-      db: mongoose.connection.getClient().db(), transaction: false, mailer: { send: async () => { throw new Error("down"); } }, baseURL: "http://localhost:3000", secret: SECRET, nextCookies: false,
-    });
-    await broken.api.resetPassword({ body: { token, newPassword: "brand-new-pass-9" } });
+    await brokenMail().api.resetPassword({ body: { token, newPassword: "brand-new-pass-9" } });
     expect(logged).toHaveBeenCalled();
     logged.mockRestore();
     const ok = await auth.api.signInEmail({ body: { email: "nomail@example.ge", password: "brand-new-pass-9" } });
     expect(ok.user.email).toBe("nomail@example.ge");
+  });
+
+  it("says so when the email cannot be sent", async () => {
+    await signUp("unsent@example.ge");
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const broken = brokenMail();
+    const notSent = { body: { code: "EMAIL_NOT_SENT" } };
+    await expect(broken.api.requestPasswordReset({ body: { email: "unsent@example.ge", redirectTo: "/reset-password" } })).rejects.toMatchObject(notSent);
+    const { headers } = await broken.api.signInEmail({ body: { email: "unsent@example.ge", password: "correct-horse-1" }, returnHeaders: true });
+    const cookie = headers.get("set-cookie")!.split(";")[0];
+    await expect(broken.api.deleteUser({ body: {}, headers: new Headers({ cookie }) })).rejects.toMatchObject(notSent);
+    // The account is made even if its verification email fails; it can be sent again.
+    const made = await broken.api.signUpEmail({ body: { name: "ნინო", email: "new@example.ge", password: "correct-horse-1" } });
+    expect(made.user.email).toBe("new@example.ge");
+    logged.mockRestore();
   });
 
   it("does not reveal whether an account exists", async () => {

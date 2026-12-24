@@ -2,7 +2,8 @@ import "server-only";
 import { createHash } from "node:crypto";
 import type { Types } from "mongoose";
 import { z } from "zod";
-import { collectMediaIds, type WebsiteContent } from "@/lib/site/content-schema";
+import { collectMediaIds, websiteContentSchema, type WebsiteContent } from "@/lib/site/content-schema";
+import { emptySections } from "@/lib/site/nodes";
 import { subdomainSchema, suggestSubdomain } from "@/lib/site-host";
 import { Media } from "@/models/media";
 import { PublishedSite, type PublishedSiteDoc } from "@/models/published-site";
@@ -119,6 +120,10 @@ export async function publishWebsite(
   if (site.status === "generating") throw new ApiError("conflict", { reason: "generating" });
   if (!site.content) throw new ApiError("conflict", { reason: "no_content" });
   await assertSubscriptionActive(site._id);
+  // Unreadable content is reported by the full check below.
+  const readable = websiteContentSchema.safeParse(site.content);
+  const empty = readable.success ? emptySections(readable.data) : [];
+  if (empty.length) throw new ApiError("conflict", { reason: "empty_sections", sections: empty });
 
   const { locked, release } = await lock(site, { subdomain }).catch((error: unknown) => {
     // The unique index decides, so two owners can never get the same address.

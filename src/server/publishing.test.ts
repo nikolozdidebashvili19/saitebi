@@ -131,6 +131,22 @@ describe("publishWebsite", () => {
     expect(await PublishedSite.countDocuments()).toBe(0);
   });
 
+  it("refuses sections with nothing in them, and keeps what is online", async () => {
+    const user = session();
+    const { id, content } = await readySite(user);
+    const attempt = () => publishWebsite(user, id, { subdomain: "salon" });
+    const withServices = (items: unknown[]) => ({ ...content, sections: content.sections.map((s) => (s.type === "services" ? { ...s, props: { ...s.props, items } } : s)) });
+    await Website.updateOne({ _id: id }, { content: withServices([]) });
+    await expect(attempt()).rejects.toMatchObject({ details: { reason: "empty_sections", sections: ["services"] } });
+    expect((await deployment(id)).status).toBe("unpublished");
+
+    await Website.updateOne({ _id: id }, { content });
+    await attempt();
+    await Website.updateOne({ _id: id }, { content: withServices([]) });
+    await expect(attempt()).rejects.toMatchObject({ details: { reason: "empty_sections" } });
+    expect((await findPublishedSite("salon"))!.content).toEqual(content);
+  });
+
   it("gives an address to one website only, and frees it when the site moves", async () => {
     const [a, b] = [session(), session()];
     const [siteA, siteB] = [await readySite(a), await readySite(b)];

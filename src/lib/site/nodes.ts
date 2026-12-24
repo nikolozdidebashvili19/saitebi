@@ -55,6 +55,17 @@ export function locate(content: WebsiteContent, nodeId: string): NodeLocation | 
   return null;
 }
 
+/** Sections that would show visitors a heading with nothing under it, or a menu category without dishes. */
+export function emptySections(content: WebsiteContent): SectionType[] {
+  return content.sections
+    .filter((s) => {
+      if (s.type === "gallery") return s.props.images.length === 0;
+      if (s.type === "menu" && s.props.categories.some((c) => c.items.length === 0)) return true;
+      return s.type in ITEM_LISTS && listOf(s).length === 0;
+    })
+    .map((s) => s.type);
+}
+
 /** The section containing a node. */
 export function sectionOf(content: WebsiteContent, loc: NodeLocation): Section {
   return content.sections[loc.sectionIndex];

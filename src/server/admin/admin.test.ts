@@ -15,7 +15,7 @@ import { reserveAiUsage } from "@/server/ai-usage";
 import { createAuth } from "@/server/auth";
 import { trialDaysFor } from "@/server/billing/billing";
 import type { EmailMessage } from "@/server/email/mailer";
-import { isOnline } from "@/server/published-site";
+import { findPublishedSite, isOnline } from "@/server/published-site";
 import { publishWebsite } from "@/server/publishing";
 import { getPlatformSettings } from "@/server/settings";
 import { seedTemplates } from "@/server/template-seed";
@@ -175,6 +175,22 @@ describe("websites", () => {
     await changeWebsite(admin, id, { action: "restore" });
     expect(await online()).toBe(true);
     expect(await actions()).toEqual(["website_suspended", "website_restored"]);
+  });
+
+  it("takes the websites of a suspended account offline until it is restored", async () => {
+    const { owner, site, id } = await publishedSite();
+    const other = await publishedSite();
+    const online = async () => [
+      await isOnline((await Website.findById(id).lean())!),
+      (await getAdminWebsite(id)).online,
+      (await findPublishedSite(site.subdomain!)) !== null,
+    ];
+    expect(await online()).toEqual([true, true, true]);
+    await changeUser(admin, String(owner._id), { status: "suspended" });
+    expect(await online()).toEqual([false, false, false]);
+    expect((await getAdminWebsite(other.id)).online).toBe(true);
+    await changeUser(admin, String(owner._id), { status: "active" });
+    expect(await online()).toEqual([true, true, true]);
   });
 
   it("restores a website that was never online as unpublished", async () => {

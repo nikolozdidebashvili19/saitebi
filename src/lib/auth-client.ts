@@ -28,6 +28,8 @@ export function authErrorMessage(
       return t.invalidEmail;
     case "ACCOUNT_SUSPENDED":
       return t.suspended;
+    case "EMAIL_NOT_SENT":
+      return t.emailNotSent;
     default:
       return t.generic;
   }

@@ -28,7 +28,7 @@ export function ForgotPasswordForm({
   async function send(nextStep: "sent" | "resent") {
     setPending(true);
     setError(null);
-    // The server answers the same way whether or not the account exists.
+    // The server does not say whether the account exists.
     const { error } = await authClient.requestPasswordReset({
       email: email.trim(),
       redirectTo: "/reset-password",
