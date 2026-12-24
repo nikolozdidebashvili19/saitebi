@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { FormAlert } from "@/components/auth/form-alert";
 import { SiteThumbnail } from "@/components/dashboard/site-thumbnail";
@@ -10,6 +11,7 @@ import { format } from "@/i18n/format";
 import type { Messages } from "@/i18n/types";
 import { apiRequest } from "@/lib/api-client";
 import { cn } from "@/lib/cn";
+import { stepHref } from "@/lib/wizard";
 import type { WebsiteDetail } from "@/server/website-dto";
 import { generationErrorMessage, startErrorCode } from "./generation-error";
 import { PlanPreview, type GenerationPlan } from "./plan-preview";
@@ -34,6 +36,7 @@ export function GenerationProgress({
   plan: GenerationPlan | null;
   t: Messages;
 }) {
+  const router = useRouter();
   const [site, setSite] = useState(initial);
   const [retryError, setRetryError] = useState<string | null>(null);
   const [retrying, setRetrying] = useState(false);
@@ -62,6 +65,8 @@ export function GenerationProgress({
       return;
     }
     const code = result.code === "forbidden" ? "email_not_verified" : startErrorCode(result.details);
+    // The review step says what to fill in and leads there.
+    if (code === "info_missing") return router.push(stepHref(site.id, "review"));
     setRetryError(generationErrorMessage(code, tg));
   }
 

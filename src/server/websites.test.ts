@@ -182,6 +182,19 @@ describe("wizard updates", () => {
     });
   });
 
+  it("does not continue without a description, an address and a phone, but saves them unfinished", async () => {
+    const id = await aliceSite();
+    const businessInfo = { shortDescription: "კაფე ვაკეში", address: "   ", phone: "" };
+    await expect(updateOwnedWebsite(alice, id, { businessInfo, wizardStep: 2 } as UpdateWebsiteInput)).rejects.toMatchObject({
+      code: "validation_failed",
+      details: { "businessInfo.address": ["required"], "businessInfo.phone": ["required"] },
+    });
+    // "Save and exit" and "Back" send no finished step.
+    expect((await updateOwnedWebsite(alice, id, { businessInfo } as UpdateWebsiteInput)).businessInfo?.shortDescription).toBe("კაფე ვაკეში");
+    const done = await updateOwnedWebsite(alice, id, { businessInfo: { ...businessInfo, address: "თბილისი", phone: "599 11 22 33" }, wizardStep: 2 } as UpdateWebsiteInput);
+    expect(done.wizardStep).toBe(2);
+  });
+
   it("round-trips details with blank optional fields (regression: blanks were stored as null and the read dropped everything)", async () => {
     const id = await aliceSite();
     await updateOwnedWebsite(alice, id, {

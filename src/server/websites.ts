@@ -3,6 +3,7 @@ import { Types } from "mongoose";
 import { ApiError, parseWith } from "@/server/api";
 import { sanitizeFeatures } from "@/lib/site/catalog";
 import { PHOTO_LISTS } from "@/lib/validation/details";
+import { missingInfo, stepIndex } from "@/lib/wizard";
 import { AI_REQUEST_TTL_MS } from "@/server/ai-usage";
 import { countHit } from "@/server/hit-counter";
 import { getPlatformSettings } from "@/server/settings";
@@ -102,6 +103,11 @@ export async function updateOwnedWebsite(
   if (!current) throw new ApiError("not_found");
 
   const { templateId, selectedFeatures, wizardStep, ...rest } = data;
+  // Unfinished information can be saved for later, but not continued with.
+  if (rest.businessInfo && wizardStep !== undefined && wizardStep > stepIndex("info")) {
+    const missing = missingInfo(rest.businessInfo);
+    if (missing.length) throw new ApiError("validation_failed", Object.fromEntries(missing.map((field) => [`businessInfo.${field}`, ["required"]])));
+  }
   const category = data.businessType ?? current.businessType;
   const categoryChanged = category !== current.businessType;
   const set: Record<string, unknown> = { ...rest };

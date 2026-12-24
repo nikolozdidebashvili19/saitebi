@@ -4,7 +4,7 @@ import { ZodError } from "zod";
 import { assembleSite, planContent, siteCopySchema, type SiteSource } from "@/lib/site/assemble";
 import { collectMediaIds } from "@/lib/site/content-schema";
 import { businessDetailsSchema } from "@/lib/validation/details";
-import { WIZARD_STEPS, stepIndex } from "@/lib/wizard";
+import { WIZARD_STEPS, missingInfo, stepIndex } from "@/lib/wizard";
 import { Media } from "@/models/media";
 import { Website, type WebsiteDoc } from "@/models/website";
 import { WebsiteVersion } from "@/models/website-version";
@@ -36,6 +36,7 @@ export async function startGeneration(
   const site = await getOwnedWebsite(user.id, websiteId);
   assertEmailVerified(user);
   if (site.wizardStep < stepIndex("review")) throw new ApiError("conflict", { reason: "setup_incomplete" });
+  if (missingInfo(site.businessInfo).length) throw new ApiError("conflict", { reason: "info_missing" });
   if (!site.templateId) throw new ApiError("validation_failed", { templateId: ["required"] });
   await getTemplateBlueprint(String(site.templateId), site.businessType).catch(() => {
     throw new ApiError("validation_failed", { templateId: ["invalid_template"] });

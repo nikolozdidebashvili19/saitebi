@@ -145,6 +145,14 @@ describe("generation", () => {
     expect((await Website.findById(id).lean())!.status).toBe("ready");
   });
 
+  it("does not build a website without the required information", async () => {
+    const id = await readySite();
+    // As in drafts from before these fields were required.
+    await Website.updateOne({ _id: id }, { $unset: { "businessInfo.phone": 1 } });
+    await expect(startGeneration(user, id, true)).rejects.toMatchObject({ details: { reason: "info_missing" } });
+    expect(await AiUsage.countDocuments({ websiteId: id })).toBe(0);
+  });
+
   it("requires a confirmed email, a finished wizard and a configured AI", async () => {
     const id = await readySite();
     await expect(startGeneration({ ...user, emailVerified: false }, id, true)).rejects.toMatchObject({ status: 403 });

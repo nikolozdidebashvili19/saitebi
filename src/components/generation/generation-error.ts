@@ -11,6 +11,7 @@ export function generationErrorMessage(code: string | null | undefined, t: Messa
     case "ai_paused":
     case "subscription_required":
     case "setup_incomplete":
+    case "info_missing":
     case "email_not_verified":
     case "invalid_template":
     case "refused":

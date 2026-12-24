@@ -53,6 +53,14 @@ export function canOpenStep(step: WizardStep, completed: number): boolean {
   return stepIndex(step) <= completed;
 }
 
+/** What every website needs before it can be built. The name and type are asked when it is created. */
+export const REQUIRED_INFO = ["shortDescription", "address", "phone"] as const;
+export type RequiredInfo = (typeof REQUIRED_INFO)[number];
+
+export function missingInfo(info: Partial<Record<RequiredInfo, string | null>> | null | undefined): RequiredInfo[] {
+  return REQUIRED_INFO.filter((field) => !info?.[field]?.trim());
+}
+
 export type DetailForm = DetailListKey | "booking";
 
 /** Which detail forms a selected feature needs. */

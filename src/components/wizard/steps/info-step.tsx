@@ -61,13 +61,15 @@ export function InfoStep({ website, sketch, t }: { website: WebsiteDetail; sketc
   };
 
   return (
-    <form id={WIZARD_FORM} onSubmit={onSubmit} onInput={onInput} className="flex flex-1 flex-col gap-8">
+    // The server names the missing fields in the owner's language; the browser would use its own.
+    <form id={WIZARD_FORM} noValidate onSubmit={onSubmit} onInput={onInput} className="flex flex-1 flex-col gap-8">
       <WithSketch sketch={{ ...sketch, ...typed }} t={t}>
         <div className="flex flex-col gap-5">
           <Textarea
             label={ti.shortDescription}
             hint={ti.shortDescriptionHint}
             name="shortDescription"
+            required
             defaultValue={info.shortDescription ?? ""}
             maxLength={300}
             className="min-h-20"
@@ -80,9 +82,9 @@ export function InfoStep({ website, sketch, t }: { website: WebsiteDetail; sketc
             maxLength={5000}
             error={errorFor("businessInfo.fullDescription")}
           />
-          <Input label={ti.address} name="address" defaultValue={info.address ?? ""} maxLength={300} autoComplete="street-address" error={errorFor("businessInfo.address")} />
+          <Input label={ti.address} hint={ti.addressHint} name="address" required defaultValue={info.address ?? ""} maxLength={300} autoComplete="street-address" error={errorFor("businessInfo.address")} />
           <div className="grid gap-5 sm:grid-cols-2">
-            <Input label={ti.phone} hint={ti.phoneHint} name="phone" type="tel" defaultValue={info.phone ?? ""} autoComplete="tel" error={errorFor("businessInfo.phone")} />
+            <Input label={ti.phone} hint={ti.phoneHint} name="phone" type="tel" required defaultValue={info.phone ?? ""} autoComplete="tel" error={errorFor("businessInfo.phone")} />
             <Input label={ti.email} name="email" type="email" defaultValue={info.email ?? ""} autoComplete="email" error={errorFor("businessInfo.email")} />
           </div>
         </div>

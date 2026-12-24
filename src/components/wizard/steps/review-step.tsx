@@ -2,9 +2,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { FormAlert } from "@/components/auth/form-alert";
 import { buttonClasses } from "@/components/ui/button";
+import { format } from "@/i18n/format";
 import type { Locale, Messages } from "@/i18n/types";
 import type { Feature } from "@/lib/domain";
-import { detailFormsFor, stepHref, type WizardPage } from "@/lib/wizard";
+import { detailFormsFor, missingInfo, stepHref, type WizardPage } from "@/lib/wizard";
 import type { MediaItem } from "@/server/media";
 import type { TemplateSummary } from "@/server/templates";
 import type { WebsiteDetail } from "@/server/website-dto";
@@ -28,6 +29,7 @@ export function ReviewStep({
 }) {
   const tw = t.wizard;
   const info = website.businessInfo ?? {};
+  const missing = missingInfo(info);
   const prefs = website.designPreferences ?? {};
   const features = website.selectedFeatures as Feature[];
   const none = <span className="text-muted">{tw.review.notProvided}</span>;
@@ -109,6 +111,13 @@ export function ReviewStep({
           <FormAlert tone="success">{t.generation.alreadyGenerated}</FormAlert>
           <Link href="/dashboard" className={buttonClasses("primary", "lg") + " self-start"}>
             {tw.toDashboard}
+          </Link>
+        </div>
+      ) : missing.length > 0 ? (
+        <div className="flex flex-col gap-4 pb-8">
+          <FormAlert tone="error">{format(tw.review.missing, { fields: missing.map((field) => tw.info[field]).join(", ") })}</FormAlert>
+          <Link href={stepHref(website.id, "info")} className={buttonClasses("primary", "lg") + " self-start"}>
+            {tw.review.fillIn}
           </Link>
         </div>
       ) : (
