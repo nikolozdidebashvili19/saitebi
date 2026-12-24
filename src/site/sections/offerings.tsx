@@ -4,6 +4,7 @@ import { cn } from "@/lib/cn";
 import type { ImageRef, SectionOf } from "@/lib/site/content-schema";
 import { formatDate, formatPrice, headingText, text, type RenderContext } from "../render-context";
 import { Container, Heading, PriceLine, Prose, SectionShell, SiteImg, type SectionProps as Props } from "../ui";
+import { LetterBoard, MenuBook, PlatePlans, TRADE_SERVICES } from "./signatures";
 
 /** Wide layouts keep the page's whole width where the theme would set the heading beside them. */
 const fullWidth = (ctx: RenderContext): "top" | undefined => (ctx.content.theme.headings === "side" ? "top" : undefined);
@@ -65,6 +66,8 @@ export function About({ section, ctx }: Props<"about">) {
 export function Services({ section, ctx }: Props<"services">) {
   const p = section.props;
   const head = { id: section.id, ctx, heading: p.heading, intro: p.intro };
+  const Trade = TRADE_SERVICES[section.variant as keyof typeof TRADE_SERVICES];
+  if (Trade) return <Trade section={section} ctx={ctx} />;
   const minutes = (n?: number) => (n ? format(ctx.t.site.minutes, { n: String(n) }) : undefined);
 
   // A price list set in two columns.
@@ -265,6 +268,8 @@ export function Menu({ section, ctx }: Props<"menu">) {
   const p = section.props;
   const head = { id: section.id, ctx, heading: p.heading, intro: p.intro, layout: fullWidth(ctx) };
 
+  if (section.variant === "book") return <MenuBook section={section} ctx={ctx} />;
+  if (section.variant === "letterboard") return <LetterBoard section={section} ctx={ctx} />;
   // The name of each course stays in view beside its dishes.
   if (section.variant === "board") {
     return (
@@ -299,6 +304,7 @@ export function Memberships({ section, ctx }: Props<"memberships">) {
   const per = ctx.t.site.perPeriod;
   const head = { id: section.id, ctx, heading: p.heading, intro: p.intro };
 
+  if (section.variant === "plates") return <PlatePlans section={section} ctx={ctx} />;
   if (section.variant === "table") {
     return (
       <SectionShell {...head}>

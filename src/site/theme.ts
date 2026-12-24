@@ -38,6 +38,9 @@ const HEADING_LOOK: Record<Theme["fonts"]["heading"], HeadingLook> = {
   heavy_serif: { weight: 900, stretch: "70%", tracking: "-0.015em", leading: 1.04, letter: 0.66, display: "clamp(2.75rem, 6.6vw, 6rem)", title: "clamp(2.2rem, 4.2vw, 3.75rem)" },
   light_sans: { weight: 300, stretch: "85%", tracking: "-0.035em", leading: 1.08, letter: 0.62, display: "clamp(2.8rem, 6.6vw, 6rem)", title: "clamp(2.1rem, 4.2vw, 3.75rem)" },
   caps_serif: { weight: 500, stretch: "75%", tracking: "0.01em", leading: 1.12, letter: 0.74, display: "clamp(2.4rem, 5.4vw, 5rem)", title: "clamp(1.8rem, 3.4vw, 3rem)" },
+  caps_sans: { weight: 700, stretch: "80%", tracking: "0.015em", leading: 1.08, letter: 0.8, display: "clamp(2.3rem, 5.2vw, 4.75rem)", title: "clamp(1.8rem, 3.2vw, 2.9rem)" },
+  thin_serif: { weight: 200, stretch: "100%", tracking: "-0.03em", leading: 1.16, letter: 0.72, display: "clamp(2.6rem, 5.4vw, 5rem)", title: "clamp(2rem, 3.8vw, 3.4rem)" },
+  book_serif: { weight: 400, stretch: "100%", tracking: "-0.015em", leading: 1.18, letter: 0.74, display: "clamp(2.3rem, 4.8vw, 4.4rem)", title: "clamp(1.9rem, 3.2vw, 2.9rem)" },
 };
 
 /** The theme as CSS custom properties on the site root; every section reads these. */
@@ -97,6 +100,22 @@ export const OCTAGRAM: CSSProperties = {
 export const STRIPS: CSSProperties = {
   mask: `url("data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" preserveAspectRatio="none"><path d="M0 90h175v830H0zM195 130h175v870H195zM390 0h175v850H390zM585 90h175v910H585zM780 0h220v770H780z"/></svg>')}") 0 0 / 100% 100% no-repeat`,
 };
+
+/** Half an ellipse, flat side up. */
+export const SMILE: CSSProperties = { borderRadius: "1.5rem 1.5rem 50% 50% / 1.5rem 1.5rem 100% 100%" };
+
+/** A molar with two roots, in a box of 200 by 240. */
+export const TOOTH = "M46 4C70 0 82 14 100 14S130 0 154 4C188 10 200 40 198 76C196 116 180 132 176 168C173 198 170 238 150 238C128 238 132 176 100 176S72 238 50 238C30 238 27 198 24 168C20 132 4 116 2 76C0 40 12 10 46 4Z";
+
+/** The blades of a camera's iris around an opening of radius 43, each running far past the edge of the screen. */
+export const IRIS_BLADES: string[] = Array.from({ length: 8 }, (_, i) => {
+  const corner = (n: number) => [43 * Math.cos((n * Math.PI) / 4 + 0.2), 43 * Math.sin((n * Math.PI) / 4 + 0.2)];
+  const beyond = (n: number) => {
+    const [[ax, ay], [bx, by]] = [corner(n), corner(n + 1)];
+    return [ax + (bx - ax) * 60, ay + (by - ay) * 60];
+  };
+  return [corner(i + 1), beyond(i), beyond(i + 1), corner(i + 2)].map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(" ");
+});
 
 /** A shade between the two colors of a design, for the cards of a color chart. */
 export const swatchColor = (i: number, count: number): string =>

@@ -31,6 +31,7 @@ describe("template seeding and listing", () => {
       "beauty_salon.retro",
       "beauty_salon.swatches",
       "beauty_salon.mosaic",
+      "beauty_salon.mirror",
     ]);
     expect(salon[0].name).toEqual({ ka: "კლასიკური", en: "Classic" });
   });

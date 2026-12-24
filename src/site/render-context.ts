@@ -36,12 +36,14 @@ export function text(ctx: RenderContext, value: LocalizedText | undefined | null
   return value[ctx.locale] ?? value[ctx.primary] ?? Object.values(value).find(Boolean) ?? "";
 }
 
+const CAPITALS: Theme["fonts"]["heading"][] = ["poster_sans", "caps_serif", "caps_sans"];
+
 /**
- * A headline as the theme writes it. Two faces are set in capitals, which in Georgian are
+ * A headline as the theme writes it. Some faces are set in capitals, which in Georgian are
  * Mtavruli, the letters of shop signs. CSS `text-transform` leaves Georgian as it is, so the text itself changes.
  */
 export function headline(theme: Pick<Theme, "fonts">, value: string): string {
-  return theme.fonts.heading === "poster_sans" || theme.fonts.heading === "caps_serif" ? value.toUpperCase() : value;
+  return CAPITALS.includes(theme.fonts.heading) ? value.toUpperCase() : value;
 }
 
 /** Text of a heading, in capitals when the theme asks for them. */

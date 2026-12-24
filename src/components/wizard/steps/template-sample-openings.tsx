@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { Medallion, PatternFill, Trim } from "@/site/patterns";
 import "@/site/site.css";
-import { HEADING_STYLE, OCTAGRAM, STRIPS, swatchColor } from "@/site/theme";
+import { HEADING_STYLE, IRIS_BLADES, OCTAGRAM, SMILE, STRIPS, swatchColor } from "@/site/theme";
 
 /** The pieces a small preview is put together from. */
 export interface SampleParts {
@@ -22,7 +22,7 @@ const PRIMARY = { background: "var(--site-primary)", color: "var(--site-primary-
 const ACCENT = { background: "var(--site-accent)", color: "var(--site-accent-text)" };
 const SURFACE = { background: "var(--site-surface)" };
 
-/** Small versions of the opening screens in hero-signs.tsx and hero-papers.tsx. */
+/** Small versions of the opening screens in hero-signs.tsx, hero-papers.tsx and hero-trades.tsx. */
 export function themedOpenings({ name, phone, title, photo, words, button, leaders, items, dark }: SampleParts) {
   const stack = "flex flex-col gap-2.5 px-5 py-4";
   return {
@@ -283,6 +283,157 @@ export function themedOpenings({ name, phone, title, photo, words, button, leade
           {button()}
         </div>
       </>
+    ),
+    pillar: (
+      <div className="flex flex-1 flex-col" style={PRIMARY}>
+        {photo("relative min-h-[62cqw] flex-1")}
+        <Trim name="braid" scale={0.4} />
+        <div className={stack}>
+          {title("", { scale: 0.85 })}
+          {words}
+          {button(true)}
+        </div>
+      </div>
+    ),
+    shutter: (
+      <div className="flex flex-1 flex-col">
+        <div className={cn("s-slats", stack)}>
+          <div style={{ color: "var(--site-primary)" }}>{title("", { scale: 0.9 })}</div>
+          {words}
+          {button()}
+        </div>
+        <Trim name="hazard" scale={0.5} />
+        {photo("relative min-h-[48cqw] flex-1")}
+      </div>
+    ),
+    mirror: (
+      <div className="flex flex-1 flex-col" style={{ background: "linear-gradient(105deg, var(--site-bg) 45%, var(--site-surface) 45.5% 72%, var(--site-accent) 72.5%)" }}>
+        <div className={stack}>
+          {title("", { scale: 0.9 })}
+          {words}
+          {button()}
+        </div>
+        <div className="flex min-h-[74cqw] flex-1 items-center justify-center">
+          <div className="relative aspect-[4/5] w-[54cqw] rounded-[50%] border" style={{ borderColor: "var(--site-primary)" }}>
+            {photo("absolute inset-1.5 rounded-[50%]")}
+          </div>
+        </div>
+      </div>
+    ),
+    barbell: (
+      <div className="flex flex-1 flex-col" style={ACCENT}>
+        <div className="px-5 pt-3">{title("text-center")}</div>
+        <div className="relative my-3 flex min-h-[46cqw] flex-1 items-center justify-center gap-0.5">
+          <span className="absolute inset-x-0 h-1.5" style={{ background: "var(--site-text)" }} />
+          {[40, 66, 100].map((height, i) => (
+            <span key={height} className="relative w-2.5 rounded-sm" style={{ height: `${height}%`, background: i % 2 ? "var(--site-bg)" : "var(--site-primary)" }} />
+          ))}
+          {photo("relative h-full w-[52cqw]")}
+          {[100, 66, 40].map((height, i) => (
+            <span key={height} className="relative w-2.5 rounded-sm" style={{ height: `${height}%`, background: i % 2 ? "var(--site-bg)" : "var(--site-primary)" }} />
+          ))}
+        </div>
+        <div className={cn(stack, "pt-0")}>
+          {words}
+          {button()}
+        </div>
+      </div>
+    ),
+    comb: (
+      <>
+        <div className={stack}>
+          {title("", { scale: 0.85 })}
+          {words}
+          {button()}
+        </div>
+        <div className="relative min-h-[70cqw] flex-1">
+          {photo("absolute inset-0")}
+          <div className="s-shell s-comb-down absolute inset-x-0 top-0 h-[32cqw]" style={{ "--tooth": "10px" } as CSSProperties} />
+        </div>
+      </>
+    ),
+    cup: (
+      <div className="flex flex-1 flex-col justify-between" style={ACCENT}>
+        <div className={stack}>
+          {title("", { scale: 0.9 })}
+          {words}
+          {button()}
+        </div>
+        <div className="mx-auto flex w-[58cqw] flex-col items-center">
+          <span className="h-2.5 w-4/5 rounded-t-md" style={{ background: "var(--site-text)" }} />
+          <span className="h-3.5 w-full rounded-sm" style={{ background: "var(--site-text)" }} />
+          <div className="relative aspect-[9/10] w-[94%] [clip-path:polygon(0_0,100%_0,89%_100%,11%_100%)]">
+            {photo("absolute inset-0")}
+            <span className="absolute inset-x-0 top-[44%] flex h-[26%] items-center justify-center px-[14%] text-xs" style={PRIMARY}>
+              <span className="truncate">{name}</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    ),
+    balcony: (
+      <>
+        <div className="relative min-h-[70cqw] flex-1">
+          {photo("absolute inset-0")}
+          <div className="s-balcony-arches absolute inset-0" style={{ "--bay": "33.3cqw" } as CSSProperties} />
+          <div className="s-balcony-rail absolute inset-x-0 bottom-0 h-[13cqw]" style={{ "--bay": "33.3cqw" } as CSSProperties} />
+        </div>
+        <div className={stack}>
+          {title("", { scale: 0.9 })}
+          {words}
+          {button()}
+        </div>
+      </>
+    ),
+    smile: (
+      <div className="flex flex-1 flex-col justify-between" style={ACCENT}>
+        <div className="flex flex-col items-center gap-2.5 px-5 py-4 text-center">
+          {title("w-full", { scale: 0.85 })}
+          {words}
+          <div className="flex">{button()}</div>
+        </div>
+        <div className="relative mx-3 mb-4 min-h-[62cqw] overflow-hidden" style={SMILE}>
+          {photo("absolute inset-0")}
+          <div className="absolute inset-x-2 top-0 flex h-[24%] gap-0.5">
+            {[70, 84, 100, 100, 84, 70].map((height, i) => (
+              <span key={i} className="flex-1 rounded-b-[45%] bg-white" style={{ height: `${height}%` }} />
+            ))}
+          </div>
+        </div>
+      </div>
+    ),
+    aperture: (
+      <div className="relative isolate flex flex-1 flex-col justify-between overflow-hidden">
+        <div className="relative -z-10 mx-auto my-[7cqw] size-[72cqw]">
+          {photo("absolute inset-0 rounded-full")}
+          <svg viewBox="-50 -50 100 100" className="absolute inset-0 size-full overflow-visible">
+            {IRIS_BLADES.map((points, i) => (
+              <polygon key={points} points={points} fill={`color-mix(in srgb, var(--site-surface) ${100 - ((i * 37) % 90)}%, var(--site-bg))`} />
+            ))}
+          </svg>
+        </div>
+        <div className={stack}>
+          {title("", { scale: 0.9 })}
+          {words}
+          {button()}
+        </div>
+      </div>
+    ),
+    folders: (
+      <div className="flex flex-1 flex-col px-2.5 pt-3" style={SURFACE}>
+        {[PRIMARY, ACCENT].map((paint, i) => (
+          <div key={i}>
+            <span className="s-folder-tab block h-4 w-[34%]" style={{ ...paint, marginLeft: `${6 + i * 30}%` }} />
+            <span className="block h-2 rounded-t-md" style={paint} />
+          </div>
+        ))}
+        <div className="flex flex-1 flex-col gap-2.5 rounded-t-md p-4" style={{ background: "var(--site-bg)" }}>
+          {title("", { scale: 0.85, room: 78 })}
+          {words}
+          {button()}
+          {photo("relative mt-1 min-h-[40cqw] flex-1 rotate-1 border-4 border-white shadow-lg")}
+        </div>
+      </div>
     ),
   };
 }

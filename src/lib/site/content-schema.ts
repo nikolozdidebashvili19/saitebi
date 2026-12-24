@@ -84,11 +84,14 @@ export const HEADING_FONTS = [
   "heavy_serif",
   "light_sans",
   "caps_serif",
+  "caps_sans",
+  "thin_serif",
+  "book_serif",
 ] as const;
 export const BODY_FONTS = ["sans", "serif", "friendly_sans"] as const;
 
 /** Patterns that run across the page; drawn in site/patterns.tsx. */
-export const TRIMS = ["cloth", "mosaic", "stripe", "zigzag", "film", "ticket", "airmail", "ridge", "check", "bubbles", "scallop", "bars", "ticks", "vine", "swatches"] as const;
+export const TRIMS = ["cloth", "mosaic", "stripe", "zigzag", "film", "ticket", "airmail", "ridge", "check", "bubbles", "scallop", "bars", "ticks", "vine", "swatches", "braid", "hazard", "comb", "lace", "teeth"] as const;
 export type Trim = (typeof TRIMS)[number];
 
 export const themeSchema = z.object({
@@ -136,17 +139,17 @@ function section<T extends string, V extends readonly [string, ...string[]], P e
 
 export const SECTION_VARIANTS = {
   navigation: ["simple", "centered", "split"],
-  hero: ["full_image", "split", "centered", "minimal", "poster", "block", "framed", "awning", "plate", "slant", "printed", "tiles", "arch", "swatches", "mosaic", "pole", "week", "pass", "panels", "cloth", "seal", "snapshots", "receipt", "postcard", "ridge", "bubbles", "numberplate", "film", "spine"],
+  hero: ["full_image", "split", "centered", "minimal", "poster", "block", "framed", "awning", "plate", "slant", "printed", "tiles", "arch", "swatches", "mosaic", "pole", "week", "pass", "panels", "cloth", "seal", "snapshots", "receipt", "postcard", "ridge", "bubbles", "numberplate", "film", "spine", "pillar", "shutter", "mirror", "barbell", "comb", "cup", "balcony", "smile", "aperture", "folders"],
   about: ["text", "image_left", "image_right", "statement", "overlap"],
-  services: ["list", "cards", "grid", "rows", "chips"],
+  services: ["list", "cards", "grid", "rows", "chips", "bays", "couture", "teeth", "keys", "crowns", "files"],
   products: ["cards", "grid"],
   offers: ["cards", "banner"],
-  gallery: ["grid", "masonry", "carousel", "rows"],
+  gallery: ["grid", "masonry", "carousel", "rows", "wall"],
   team: ["cards", "list"],
   reviews: ["cards", "quotes"],
   faq: ["accordion", "two_column"],
-  menu: ["list", "cards", "board"],
-  memberships: ["cards", "table"],
+  menu: ["list", "cards", "board", "book", "letterboard"],
+  memberships: ["cards", "table", "plates"],
   schedule: ["table", "by_day"],
   booking: ["form", "split"],
   contact: ["split", "centered"],

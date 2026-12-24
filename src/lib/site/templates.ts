@@ -21,6 +21,7 @@ export const STYLE_KEYS = [
   "poster", "pop", "retro", "evening", "elegant", "modern", "luxury", "clean", "bold", "warm",
   "swatches", "mosaic", "pole", "week", "pass", "panels", "cloth", "seal",
   "snapshots", "receipt", "postcard", "ridge", "bubbles", "numberplate", "film", "spine",
+  "pillar", "shutter", "mirror", "barbell", "comb", "cup", "balcony", "smile", "aperture", "folders",
 ] as const;
 export type StyleKey = (typeof STYLE_KEYS)[number];
 
@@ -315,6 +316,96 @@ export const STYLE_PRESETS: Record<StyleKey, StylePreset> = {
       schedule: "by_day", booking: "split", contact: "split", map: "full_width", footer: "block",
     },
   },
+  // A carved post between a large photo and the menu.
+  pillar: {
+    theme: { mode: "light", fonts: { heading: "book_serif", body: "serif" }, radius: "none", spacing: "spacious", headings: "center", trim: "braid" },
+    variants: {
+      navigation: "centered", hero: "pillar", about: "image_right", services: "rows", products: "cards", offers: "banner",
+      gallery: "rows", team: "list", reviews: "quotes", faq: "two_column", menu: "book", memberships: "table",
+      schedule: "table", booking: "split", contact: "centered", map: "full_width", footer: "block",
+    },
+  },
+  // A steel roller shutter going up over the workshop.
+  shutter: {
+    theme: { mode: "dark", fonts: { heading: "caps_sans", body: "sans" }, radius: "none", spacing: "compact", headings: "top", trim: "hazard" },
+    variants: {
+      navigation: "simple", hero: "shutter", about: "image_right", services: "bays", products: "grid", offers: "cards",
+      gallery: "grid", team: "list", reviews: "cards", faq: "accordion", menu: "list", memberships: "table",
+      schedule: "table", booking: "split", contact: "split", map: "full_width", footer: "columns",
+    },
+  },
+  // Oval mirrors before folds of satin.
+  mirror: {
+    theme: { mode: "light", fonts: { heading: "thin_serif", body: "sans" }, radius: "lg", spacing: "spacious", headings: "center" },
+    variants: {
+      navigation: "centered", hero: "mirror", about: "image_left", services: "couture", products: "cards", offers: "banner",
+      gallery: "carousel", team: "cards", reviews: "quotes", faq: "accordion", menu: "list", memberships: "cards",
+      schedule: "by_day", booking: "form", contact: "centered", map: "boxed", footer: "simple",
+    },
+  },
+  // A loaded bar; every membership is a weight plate.
+  barbell: {
+    theme: { mode: "light", fonts: { heading: "poster_sans", body: "sans" }, radius: "none", spacing: "comfortable", headings: "band", trim: "bars" },
+    variants: {
+      navigation: "split", hero: "barbell", about: "overlap", services: "rows", products: "grid", offers: "banner",
+      gallery: "grid", team: "cards", reviews: "cards", faq: "accordion", menu: "list", memberships: "plates",
+      schedule: "by_day", booking: "split", contact: "split", map: "full_width", footer: "block",
+    },
+  },
+  // A tortoiseshell comb running into the photo.
+  comb: {
+    theme: { mode: "light", fonts: { heading: "heavy_serif", body: "sans" }, radius: "none", spacing: "comfortable", headings: "side", trim: "comb" },
+    variants: {
+      navigation: "simple", hero: "comb", about: "statement", services: "teeth", products: "cards", offers: "cards",
+      gallery: "masonry", team: "list", reviews: "quotes", faq: "two_column", menu: "list", memberships: "table",
+      schedule: "table", booking: "split", contact: "split", map: "boxed", footer: "columns",
+    },
+  },
+  // A paper cup and a letter board.
+  cup: {
+    theme: { mode: "light", fonts: { heading: "friendly_sans", body: "friendly_sans" }, radius: "lg", spacing: "comfortable", headings: "center", trim: "scallop" },
+    variants: {
+      navigation: "simple", hero: "cup", about: "image_left", services: "chips", products: "grid", offers: "banner",
+      gallery: "masonry", team: "cards", reviews: "cards", faq: "accordion", menu: "letterboard", memberships: "cards",
+      schedule: "by_day", booking: "form", contact: "split", map: "boxed", footer: "block",
+    },
+  },
+  // The view from a carved balcony; every room is a key.
+  balcony: {
+    theme: { mode: "light", fonts: { heading: "classic_serif", body: "serif" }, radius: "none", spacing: "spacious", headings: "side", trim: "lace" },
+    variants: {
+      navigation: "centered", hero: "balcony", about: "image_right", services: "keys", products: "cards", offers: "banner",
+      gallery: "carousel", team: "list", reviews: "quotes", faq: "accordion", menu: "list", memberships: "cards",
+      schedule: "table", booking: "split", contact: "split", map: "full_width", footer: "columns",
+    },
+  },
+  // A wide smile; every treatment is on a tooth.
+  smile: {
+    theme: { mode: "light", fonts: { heading: "heavy_sans", body: "friendly_sans" }, radius: "lg", spacing: "comfortable", headings: "center", trim: "teeth" },
+    variants: {
+      navigation: "simple", hero: "smile", about: "overlap", services: "crowns", products: "cards", offers: "banner",
+      gallery: "grid", team: "cards", reviews: "cards", faq: "accordion", menu: "list", memberships: "cards",
+      schedule: "by_day", booking: "form", contact: "centered", map: "boxed", footer: "simple",
+    },
+  },
+  // A camera's iris opening on the photo, prints on a dark wall.
+  aperture: {
+    theme: { mode: "dark", fonts: { heading: "light_sans", body: "sans" }, radius: "none", spacing: "spacious", headings: "side" },
+    variants: {
+      navigation: "simple", hero: "aperture", about: "text", services: "list", products: "grid", offers: "cards",
+      gallery: "wall", team: "list", reviews: "quotes", faq: "two_column", menu: "list", memberships: "table",
+      schedule: "table", booking: "split", contact: "centered", map: "full_width", footer: "simple",
+    },
+  },
+  // Open folders with tabs.
+  folders: {
+    theme: { mode: "light", fonts: { heading: "modern_sans", body: "sans" }, radius: "md", spacing: "comfortable", headings: "top" },
+    variants: {
+      navigation: "simple", hero: "folders", about: "text", services: "files", products: "cards", offers: "cards",
+      gallery: "grid", team: "cards", reviews: "cards", faq: "accordion", menu: "cards", memberships: "cards",
+      schedule: "by_day", booking: "split", contact: "split", map: "boxed", footer: "columns",
+    },
+  },
 };
 
 // ---------------------------------------------------------- section ordering
@@ -341,6 +432,8 @@ interface Design {
   /** What sets it apart from that look. */
   theme?: Partial<Omit<BlueprintTheme, "colors">>;
   variants?: Partial<Variants>;
+  /** Order of its sections, when it is not the usual one of the category. */
+  order?: SectionType[];
 }
 
 /**
@@ -359,6 +452,11 @@ const DESIGNS: Record<BusinessType, Design[]> = {
     { style: "retro", paint: ["#F8F5F0", "#E8DED2", "#2A2420", "#6E4A3A", "#FFFFFF"], variants: { hero: "poster" } }, // mocha
     { style: "swatches", paint: ["#FFFFFF", "#F9ECF1", "#2B1220", "#A81C55", "#FFFFFF", "#FFB59E"] }, // raspberry and peach
     { style: "mosaic", paint: ["#F3F9F8", "#DAEBE8", "#0E2B2D", "#0F666A", "#FFFFFF", "#E5B34E"] }, // glazed turquoise and ochre
+    // orchid and pearl
+    {
+      style: "mirror", paint: ["#F8F5FA", "#E9E1F0", "#2A2033", "#5F4579", "#FFFFFF", "#E6C3CF"],
+      order: ["services", "about", "gallery", "team", "offers", "reviews", "products", "booking", "faq", "contact", "map", "menu", "memberships", "schedule"],
+    },
   ],
   barbershop: [
     { style: "retro", paint: ["#F6F3EE", "#E2DACD", "#211D18", "#7A2E2A", "#FFFFFF"], variants: { hero: "awning" } }, // oxblood
@@ -368,6 +466,11 @@ const DESIGNS: Record<BusinessType, Design[]> = {
     { style: "poster", paint: ["#F4F4F2", "#E1E4E7", "#1A1D22", "#23395B", "#FFFFFF"] }, // navy
     { style: "pole", paint: ["#FFFFFF", "#E9EDF3", "#14213A", "#B3202E", "#FFFFFF", "#A9C4E6"] }, // red, white and navy
     { style: "week", paint: ["#F6F5F9", "#E4E1EC", "#1E1A2B", "#43327A", "#FFFFFF", "#F4C95D"], theme: { fonts: { heading: "heavy_sans", body: "sans" } } }, // violet ink and mustard
+    // tortoiseshell on pale blue
+    {
+      style: "comb", paint: ["#F5F8F9", "#DDE8EB", "#1D1512", "#6E3312", "#FFFFFF", "#EBA64B"],
+      order: ["services", "team", "about", "gallery", "reviews", "offers", "products", "booking", "faq", "contact", "map", "menu", "memberships", "schedule"],
+    },
   ],
   gym: [
     { style: "bold", paint: ["#16191D", "#22272D", "#F4F6F8", "#FF8A4C", "#16191D"], variants: { hero: "slant" } }, // graphite and orange
@@ -377,6 +480,11 @@ const DESIGNS: Record<BusinessType, Design[]> = {
     { style: "evening", paint: ["#14222B", "#1E313C", "#F0F4F5", "#8CCFC4", "#14222B"], theme: { radius: "lg" }, variants: { hero: "arch" } }, // pool at night
     { style: "pass", paint: ["#FFFFFF", "#E6EAFA", "#0E1433", "#2B3FD0", "#FFFFFF", "#CDEB45"] }, // electric blue and lime
     { style: "panels", paint: ["#FFFFFF", "#F8EAE7", "#240F0C", "#BE2419", "#FFFFFF", "#F6B93B"] }, // boxing red and gold
+    // black iron and hot orange
+    {
+      style: "barbell", paint: ["#FFFFFF", "#ECECEE", "#101014", "#101014", "#FFFFFF", "#FF6A2B"],
+      order: ["memberships", "about", "schedule", "team", "offers", "services", "gallery", "reviews", "faq", "booking", "contact", "map", "menu", "products"],
+    },
   ],
   restaurant: [
     { style: "retro", paint: ["#F9F5EE", "#EADFCC", "#2B1D14", "#7C2D22", "#FFFFFF"] }, // red wine
@@ -389,6 +497,11 @@ const DESIGNS: Record<BusinessType, Design[]> = {
     { style: "warm", paint: ["#F8F8F1", "#E7E9D3", "#23291A", "#56682F", "#FFFFFF"], variants: { hero: "arch" } }, // olive
     { style: "cloth", paint: ["#FFFFFF", "#E6ECF7", "#101D3F", "#1D3A8A", "#FFFFFF", "#F29A7E"] }, // tablecloth blue and pomegranate
     { style: "seal", paint: ["#271A12", "#38281D", "#FAF0E2", "#F0A94A", "#271A12", "#DB7355"] }, // amber wine and clay
+    // saperavi, parchment and old brass
+    {
+      style: "pillar", paint: ["#FAF6EE", "#EFE6D8", "#2A1B16", "#4B161C", "#FBF4E8", "#CDA76A"],
+      order: ["menu", "about", "gallery", "offers", "team", "reviews", "booking", "faq", "contact", "map", "products", "services", "memberships", "schedule"],
+    },
   ],
   cafe: [
     { style: "elegant", paint: ["#FAF6F6", "#EFE3E2", "#2D2022", "#7B4250", "#FFFFFF"] }, // berry
@@ -398,6 +511,11 @@ const DESIGNS: Record<BusinessType, Design[]> = {
     { style: "retro", paint: ["#F7F6EF", "#E1E3D0", "#26281C", "#4C5B34", "#FFFFFF"], variants: { hero: "printed" } }, // green tea
     { style: "snapshots", paint: ["#FFFFFF", "#EAF4F9", "#1C2A33", "#C0400C", "#FFFFFF", "#A8D8EA"] }, // morning sky and orange
     { style: "receipt", paint: ["#F3F6F4", "#DFE7E2", "#16201C", "#0E5C46", "#FFFFFF", "#F5B8C4"] }, // bottle green and pink
+    // butter and cocoa
+    {
+      style: "cup", paint: ["#FFFDF7", "#FBF1D4", "#31180F", "#6B2F1C", "#FFFFFF", "#F8D15C"],
+      order: ["menu", "offers", "about", "products", "gallery", "team", "reviews", "booking", "faq", "contact", "map", "services", "memberships", "schedule"],
+    },
   ],
   hotel: [
     { style: "elegant", paint: ["#F5F8F9", "#DFE8EB", "#17262C", "#2F5A6B", "#FFFFFF"] }, // mountain air
@@ -409,6 +527,11 @@ const DESIGNS: Record<BusinessType, Design[]> = {
     { style: "clean", paint: ["#FFFFFF", "#E7EFF3", "#132430", "#24557A", "#FFFFFF"] }, // sea
     { style: "postcard", paint: ["#FFFFFF", "#E1EEF5", "#12304A", "#BF3B2B", "#FFFFFF", "#9CC9E3"] }, // airmail red and sky
     { style: "ridge", paint: ["#FAF6F9", "#EBDFE9", "#2A1A2E", "#7E2B5C", "#FFFFFF", "#F3B27A"] }, // rhododendron and sunset
+    // painted wood and rose plaster
+    {
+      style: "balcony", paint: ["#FCF5F1", "#F2DFD6", "#1C2A26", "#17594F", "#FFFFFF", "#E3A65B"],
+      order: ["services", "about", "gallery", "reviews", "offers", "booking", "faq", "contact", "map", "team", "menu", "products", "memberships", "schedule"],
+    },
   ],
   dental_clinic: [
     { style: "elegant", paint: ["#F5F9F8", "#DDEBE7", "#17302B", "#2F6F62", "#FFFFFF"] }, // mint
@@ -417,6 +540,11 @@ const DESIGNS: Record<BusinessType, Design[]> = {
     { style: "pop", paint: ["#FFFFFF", "#E8F2F9", "#14263A", "#2A6B9E", "#FFFFFF"], theme: { radius: "lg", fonts: { heading: "friendly_sans", body: "friendly_sans" } }, variants: { hero: "plate" } }, // sky blue
     { style: "bubbles", paint: ["#FFFFFF", "#E2F3EC", "#221A3D", "#6A3FB5", "#FFFFFF", "#FFD25E"] }, // violet, mint and lemon
     { style: "week", paint: ["#FFFFFF", "#E9E8F8", "#171638", "#3D3BA8", "#FFFFFF", "#9FE0CF"] }, // indigo and mint
+    // navy and healthy pink
+    {
+      style: "smile", paint: ["#FFFFFF", "#FFECEC", "#15224A", "#1F3478", "#FFFFFF", "#FFA9AE"],
+      order: ["services", "team", "about", "faq", "reviews", "offers", "gallery", "booking", "contact", "map", "products", "menu", "memberships", "schedule"],
+    },
   ],
   car_service: [
     { style: "clean", paint: ["#FFFFFF", "#F4EDE8", "#211A15", "#A8450F", "#FFFFFF"] }, // copper
@@ -426,6 +554,11 @@ const DESIGNS: Record<BusinessType, Design[]> = {
     { style: "luxury", paint: ["#15171A", "#212429", "#F1F3F5", "#B9C7D6", "#15171A"] }, // black and silver
     { style: "numberplate", paint: ["#FFFFFF", "#E3ECE7", "#121A16", "#0B5D3B", "#FFFFFF", "#F4C430"] }, // racing green and yellow
     { style: "receipt", paint: ["#1B2733", "#283746", "#F2F6F9", "#7FD1E8", "#1B2733", "#FFB56B"], theme: { mode: "dark", headings: "side", trim: "check" }, variants: { about: "overlap", services: "rows", navigation: "simple" } }, // night blue and headlight
+    // steel and warning yellow
+    {
+      style: "shutter", paint: ["#17191B", "#292D31", "#F4F5F2", "#FFD21F", "#17191B", "#C9D0D6"],
+      order: ["services", "offers", "about", "team", "reviews", "faq", "booking", "contact", "map", "gallery", "products", "menu", "memberships", "schedule"],
+    },
   ],
   photography: [
     { style: "elegant", paint: ["#F7F7F4", "#E6E7E0", "#1D1E1A", "#4E5640", "#FFFFFF"] }, // olive grey
@@ -435,6 +568,11 @@ const DESIGNS: Record<BusinessType, Design[]> = {
     { style: "poster", paint: ["#F3F5F7", "#E0E6EB", "#141B22", "#2F4A63", "#FFFFFF"] }, // slate blue
     { style: "film", paint: ["#141414", "#242424", "#F4F4F2", "#F2C230", "#141414", "#E8663F"] }, // film box yellow
     { style: "spine", paint: ["#FFFFFF", "#ECECF9", "#111033", "#2A24C0", "#FFFFFF", "#FF9E7A"] }, // ultramarine and apricot
+    // darkroom safelight
+    {
+      style: "aperture", paint: ["#130C0C", "#2B1D1C", "#F8EFEC", "#FF7A62", "#130C0C"],
+      order: ["gallery", "services", "about", "reviews", "offers", "booking", "faq", "contact", "map", "team", "products", "menu", "memberships", "schedule"],
+    },
   ],
   other: [
     { style: "elegant", paint: ["#F6F6F9", "#E5E5EE", "#1E1D2B", "#514A78", "#FFFFFF"] }, // violet grey
@@ -444,6 +582,11 @@ const DESIGNS: Record<BusinessType, Design[]> = {
     { style: "poster", paint: ["#F6F5F3", "#E7E2DD", "#1E1B18", "#9E3B2A", "#FFFFFF"] }, // brick
     { style: "pass", paint: ["#FFFFFF", "#F4E9F6", "#2A1030", "#87299A", "#FFFFFF", "#FFC94D"], theme: { trim: "bars", headings: "center" }, variants: { about: "overlap", services: "cards", gallery: "masonry" } }, // theatre purple and gold
     { style: "swatches", paint: ["#F6FAFA", "#DFEDEF", "#0D2529", "#0C5F6E", "#FFFFFF", "#F7B267"], theme: { fonts: { heading: "heavy_sans", body: "sans" }, radius: "lg", headings: "band" }, variants: { services: "cards", about: "image_left" } }, // petrol and apricot
+    // graphite and pistachio
+    {
+      style: "folders", paint: ["#FFFFFF", "#E9EEDD", "#1F2329", "#2C323B", "#FFFFFF", "#BBDC74"],
+      order: ["services", "about", "team", "gallery", "offers", "reviews", "faq", "booking", "contact", "map", "products", "menu", "memberships", "schedule"],
+    },
   ],
 };
 
@@ -455,14 +598,14 @@ export interface TemplateSeed {
   blueprint: TemplateBlueprint;
 }
 
-function buildBlueprint(category: BusinessType, { style, paint, theme, variants }: Design): TemplateBlueprint {
+function buildBlueprint(category: BusinessType, { style, paint, theme, variants, order }: Design): TemplateBlueprint {
   const preset = STYLE_PRESETS[style];
   return {
     schemaVersion: CONTENT_SCHEMA_VERSION,
     style,
     theme: { ...preset.theme, ...theme, colors: paintColors(paint) },
     variants: { ...preset.variants, ...variants },
-    sectionOrder: CATEGORY_ORDER[category] ?? DEFAULT_ORDER,
+    sectionOrder: order ?? CATEGORY_ORDER[category] ?? DEFAULT_ORDER,
   };
 }
 

@@ -5,6 +5,7 @@ import { Container, SiteImg } from "../ui";
 import { Bubbles, Pass, Postcard, Receipt, Ridge, Snapshots, Spine } from "./hero-papers";
 import { COVER, EDGE_LEFT, Facts, firstPrices, galleryPhotos, type HeroParts } from "./hero-parts";
 import { Cloth, Film, Mosaic, NumberPlate, Panels, Pole, Seal, Swatches, Week } from "./hero-signs";
+import { Aperture, Balcony, Barbell, Comb, Cup, Folders, Mirror, Pillar, Shutter, Smile } from "./hero-trades";
 
 /** A shop seen from the street: the sign, a striped awning, and the photo in the window under it. */
 function Awning({ frame, ctx, heading, lead, actions, hasImage, photo }: HeroParts) {
@@ -181,4 +182,14 @@ export const PAINTED_LAYOUTS = {
   numberplate: NumberPlate,
   film: Film,
   spine: Spine,
+  pillar: Pillar,
+  shutter: Shutter,
+  mirror: Mirror,
+  barbell: Barbell,
+  comb: Comb,
+  cup: Cup,
+  balcony: Balcony,
+  smile: Smile,
+  aperture: Aperture,
+  folders: Folders,
 };

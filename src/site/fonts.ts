@@ -30,6 +30,9 @@ export const HEADING_FONT_STACK: Record<Theme["fonts"]["heading"], string> = {
   heavy_serif: SERIF,
   light_sans: SANS,
   caps_serif: SERIF,
+  caps_sans: SANS,
+  thin_serif: SERIF,
+  book_serif: SERIF,
 };
 
 export const BODY_FONT_STACK: Record<Theme["fonts"]["body"], string> = { sans: SANS, serif: SERIF, friendly_sans: FRIENDLY };

@@ -112,7 +112,7 @@ components:
 
 Saiti has two separate visual systems. **Generated websites** (`site-` tokens, `src/site/`) are what customers publish, and are the main subject here. **The app** (`app-` tokens, `src/app/globals.css`) is the landing page, dashboard, wizard, editor and admin. They share no color, type or radius tokens.
 
-A generated website takes after the painted entrance hall of an old Tbilisi house: flat walls in two tones, the owner's photos set against the paint, and prices, hours, address and phone written out as plain text. One renderer draws every site. Twenty-six styles choose its theme and section layouts, and 76 designs pair a style with a business category and a palette.
+A generated website takes after the painted entrance hall of an old Tbilisi house: flat walls in two tones, the owner's photos set against the paint, and prices, hours, address and phone written out as plain text. One renderer draws every site. Thirty-six styles choose its theme and section layouts, and 86 designs pair a style with a business category and a palette.
 
 Because the palette changes per design, the `site-` color, type and component values in the frontmatter are one worked example: the restaurant "retro" design. The structure of roles is the system; the tables below hold the other palettes.
 
@@ -153,6 +153,7 @@ Every business category has its own designs: a classic or traditional one, a mod
 | beauty_salon | Boutique | retro | mocha | #F8F5F0 | #E8DED2 | #2A2420 | #6E4A3A | #FFFFFF |
 | beauty_salon | Color studio | swatches | raspberry and peach | #FFFFFF | #F9ECF1 | #2B1220 | #A81C55 | #FFFFFF |
 | beauty_salon | Sulphur bath | mosaic | glazed turquoise and ochre | #F3F9F8 | #DAEBE8 | #0E2B2D | #0F666A | #FFFFFF |
+| beauty_salon | Mirror room | mirror | orchid and pearl | #F8F5FA | #E9E1F0 | #2A2033 | #5F4579 | #FFFFFF |
 | barbershop | Traditional | retro | oxblood | #F6F3EE | #E2DACD | #211D18 | #7A2E2A | #FFFFFF |
 | barbershop | Modern | modern | pine | #FFFFFF | #ECF1EE | #151B19 | #1F4D40 | #FFFFFF |
 | barbershop | Urban | bold | charcoal and brass | #1B1D1F | #272A2D | #F3F1EC | #D9A05B | #1B1D1F |
@@ -160,6 +161,7 @@ Every business category has its own designs: a classic or traditional one, a mod
 | barbershop | Poster | poster | navy | #F4F4F2 | #E1E4E7 | #1A1D22 | #23395B | #FFFFFF |
 | barbershop | Barber's pole | pole | red, white and navy | #FFFFFF | #E9EDF3 | #14213A | #B3202E | #FFFFFF |
 | barbershop | By appointment | week | violet ink and mustard | #F6F5F9 | #E4E1EC | #1E1A2B | #43327A | #FFFFFF |
+| barbershop | The comb | comb | tortoiseshell on pale blue | #F5F8F9 | #DDE8EB | #1D1512 | #6E3312 | #FFFFFF |
 | gym | Strength | bold | graphite and orange | #16191D | #22272D | #F4F6F8 | #FF8A4C | #16191D |
 | gym | Modern | modern | court green | #FFFFFF | #E9F1EF | #0F1C1A | #0E6655 | #FFFFFF |
 | gym | Sports club | pop | deep blue | #FFFFFF | #E8EEF4 | #101B28 | #17365C | #FFFFFF |
@@ -167,6 +169,7 @@ Every business category has its own designs: a classic or traditional one, a mod
 | gym | Yoga and Pilates | evening | pool at night | #14222B | #1E313C | #F0F4F5 | #8CCFC4 | #14222B |
 | gym | Club pass | pass | electric blue and lime | #FFFFFF | #E6EAFA | #0E1433 | #2B3FD0 | #FFFFFF |
 | gym | Boxing club | panels | boxing red and gold | #FFFFFF | #F8EAE7 | #240F0C | #BE2419 | #FFFFFF |
+| gym | Barbell | barbell | black iron and hot orange | #FFFFFF | #ECECEE | #101014 | #101014 | #FFFFFF |
 | restaurant | Traditional | retro | red wine | #F9F5EE | #EADFCC | #2B1D14 | #7C2D22 | #FFFFFF |
 | restaurant | Modern | modern | clay | #FFFFFF | #F6F1ED | #1F1A17 | #8F3B26 | #FFFFFF |
 | restaurant | Fine dining | luxury | saperavi and amber | #2A1618 | #3A2022 | #F6ECE4 | #DDB58A | #2A1618 |
@@ -177,6 +180,7 @@ Every business category has its own designs: a classic or traditional one, a mod
 | restaurant | Garden and terrace | warm | olive | #F8F8F1 | #E7E9D3 | #23291A | #56682F | #FFFFFF |
 | restaurant | Blue tablecloth | cloth | tablecloth blue and pomegranate | #FFFFFF | #E6ECF7 | #101D3F | #1D3A8A | #FFFFFF |
 | restaurant | Wine cellar | seal | amber wine and clay | #271A12 | #38281D | #FAF0E2 | #F0A94A | #271A12 |
+| restaurant | Carved pillar | pillar | saperavi, parchment and old brass | #FAF6EE | #EFE6D8 | #2A1B16 | #4B161C | #FBF4E8 |
 | cafe | Classic | elegant | berry | #FAF6F6 | #EFE3E2 | #2D2022 | #7B4250 | #FFFFFF |
 | cafe | Modern | modern | cinnamon | #FFFFFF | #F6F0EB | #241A14 | #9A4F2B | #FFFFFF |
 | cafe | Bakery | warm | caramel | #FBF6EE | #F1E2CA | #33210F | #8A4B1F | #FFFFFF |
@@ -184,6 +188,7 @@ Every business category has its own designs: a classic or traditional one, a mod
 | cafe | Tea house | retro | green tea | #F7F6EF | #E1E3D0 | #26281C | #4C5B34 | #FFFFFF |
 | cafe | Brunch | snapshots | morning sky and orange | #FFFFFF | #EAF4F9 | #1C2A33 | #C0400C | #FFFFFF |
 | cafe | Coffee to go | receipt | bottle green and pink | #F3F6F4 | #DFE7E2 | #16201C | #0E5C46 | #FFFFFF |
+| cafe | Paper cup | cup | butter and cocoa | #FFFDF7 | #FBF1D4 | #31180F | #6B2F1C | #FFFFFF |
 | hotel | Classic | elegant | mountain air | #F5F8F9 | #DFE8EB | #17262C | #2F5A6B | #FFFFFF |
 | hotel | Modern | modern | eucalyptus | #FFFFFF | #EDF2F0 | #14201E | #2C5A52 | #FFFFFF |
 | hotel | Luxury | luxury | lake at dusk and sand | #15262C | #20353C | #F0F2EE | #D9BC8C | #15262C |
@@ -193,12 +198,14 @@ Every business category has its own designs: a classic or traditional one, a mod
 | hotel | Seaside | clean | sea | #FFFFFF | #E7EFF3 | #132430 | #24557A | #FFFFFF |
 | hotel | Postcard | postcard | airmail red and sky | #FFFFFF | #E1EEF5 | #12304A | #BF3B2B | #FFFFFF |
 | hotel | Mountain dusk | ridge | rhododendron and sunset | #FAF6F9 | #EBDFE9 | #2A1A2E | #7E2B5C | #FFFFFF |
+| hotel | Tbilisi balcony | balcony | painted wood and rose plaster | #FCF5F1 | #F2DFD6 | #1C2A26 | #17594F | #FFFFFF |
 | dental_clinic | Classic | elegant | mint | #F5F9F8 | #DDEBE7 | #17302B | #2F6F62 | #FFFFFF |
 | dental_clinic | Modern | modern | clear blue | #FFFFFF | #E9F0FA | #101D33 | #2458B8 | #FFFFFF |
 | dental_clinic | Family clinic | clean | teal | #FFFFFF | #E4F1F0 | #0F2626 | #12686A | #FFFFFF |
 | dental_clinic | Children's clinic | pop | sky blue | #FFFFFF | #E8F2F9 | #14263A | #2A6B9E | #FFFFFF |
 | dental_clinic | Bright smile | bubbles | violet, mint and lemon | #FFFFFF | #E2F3EC | #221A3D | #6A3FB5 | #FFFFFF |
 | dental_clinic | Visit planner | week | indigo and mint | #FFFFFF | #E9E8F8 | #171638 | #3D3BA8 | #FFFFFF |
+| dental_clinic | Big smile | smile | navy and healthy pink | #FFFFFF | #FFECEC | #15224A | #1F3478 | #FFFFFF |
 | car_service | Traditional | clean | copper | #FFFFFF | #F4EDE8 | #211A15 | #A8450F | #FFFFFF |
 | car_service | Modern | modern | workshop blue | #FFFFFF | #EAEFF5 | #121A24 | #1F4B8F | #FFFFFF |
 | car_service | Workshop | bold | night garage and signal amber | #1A2029 | #262E3A | #F2F4F7 | #F0A63C | #1A2029 |
@@ -206,6 +213,7 @@ Every business category has its own designs: a classic or traditional one, a mod
 | car_service | Detailing | luxury | black and silver | #15171A | #212429 | #F1F3F5 | #B9C7D6 | #15171A |
 | car_service | Number plate | numberplate | racing green and yellow | #FFFFFF | #E3ECE7 | #121A16 | #0B5D3B | #FFFFFF |
 | car_service | Job sheet | receipt | night blue and headlight | #1B2733 | #283746 | #F2F6F9 | #7FD1E8 | #1B2733 |
+| car_service | Roller shutter | shutter | steel and warning yellow | #17191B | #292D31 | #F4F5F2 | #FFD21F | #17191B |
 | photography | Classic | elegant | olive grey | #F7F7F4 | #E6E7E0 | #1D1E1A | #4E5640 | #FFFFFF |
 | photography | Modern | modern | black and white | #FFFFFF | #F1F1F0 | #161616 | #242424 | #FFFFFF |
 | photography | Studio | luxury | darkroom and paper | #17181A | #232528 | #F1F0ED | #D8C7AE | #17181A |
@@ -213,6 +221,7 @@ Every business category has its own designs: a classic or traditional one, a mod
 | photography | Reportage | poster | slate blue | #F3F5F7 | #E0E6EB | #141B22 | #2F4A63 | #FFFFFF |
 | photography | Film roll | film | film box yellow | #141414 | #242424 | #F4F4F2 | #F2C230 | #141414 |
 | photography | Photo book | spine | ultramarine and apricot | #FFFFFF | #ECECF9 | #111033 | #2A24C0 | #FFFFFF |
+| photography | Aperture | aperture | darkroom safelight | #130C0C | #2B1D1C | #F8EFEC | #FF7A62 | #130C0C |
 | other | Classic | elegant | violet grey | #F6F6F9 | #E5E5EE | #1E1D2B | #514A78 | #FFFFFF |
 | other | Modern | modern | indigo | #FFFFFF | #ECEEF8 | #171A2E | #3B4A9C | #FFFFFF |
 | other | Practical | clean | green | #FFFFFF | #E7F0EB | #14241C | #23614A | #FFFFFF |
@@ -220,6 +229,7 @@ Every business category has its own designs: a classic or traditional one, a mod
 | other | Bold | poster | brick | #F6F5F3 | #E7E2DD | #1E1B18 | #9E3B2A | #FFFFFF |
 | other | Ticket | pass | theatre purple and gold | #FFFFFF | #F4E9F6 | #2A1030 | #87299A | #FFFFFF |
 | other | Palette | swatches | petrol and apricot | #F6FAFA | #DFEDEF | #0D2529 | #0C5F6E | #FFFFFF |
+| other | Folders | folders | graphite and pistachio | #FFFFFF | #E9EEDD | #1F2329 | #2C323B | #FFFFFF |
 
 ### App
 
@@ -253,6 +263,9 @@ White background and surfaces, two quiet greys for fills, near-black text, and o
 | modern_sans | modern | Noto Sans | 500 / 100% | clamp(2.25rem, 4.6vw, 4rem) | clamp(1.75rem, 2.8vw, 2.5rem) | 1.12 |
 | friendly_sans | clean, warm | Google Sans | 600 / 100% | clamp(2.25rem, 4.8vw, 4.25rem) | clamp(1.75rem, 3vw, 2.6rem) | 1.14 |
 | condensed_sans | bold | Noto Sans | 700 / 66% | clamp(2.9rem, 7vw, 6rem) | clamp(2.25rem, 4.4vw, 3.75rem) | 1.06 |
+| caps_sans | shutter | Noto Sans | 700 / 80% | clamp(2.3rem, 5.2vw, 4.75rem) | clamp(1.8rem, 3.2vw, 2.9rem) | 1.08 |
+| thin_serif | mirror | Noto Serif | 200 / 100% | clamp(2.6rem, 5.4vw, 5rem) | clamp(2rem, 3.8vw, 3.4rem) | 1.16 |
+| book_serif | pillar | Noto Serif | 400 / 100% | clamp(2.3rem, 4.8vw, 4.4rem) | clamp(1.9rem, 3.2vw, 2.9rem) | 1.18 |
 
 - **Display:** the opening line, and the name in block footers. Beside a photo or list it is also capped at clamp(2.5rem, 4.9vw, 4.75rem).
 - **Title:** section headings, with leading 0.04 looser than display.
@@ -305,16 +318,41 @@ Opening screens:
 | numberplate | The phone number on a full-width number plate that calls when tapped |
 | film | The owner's photos in the frames of a film strip that scrolls sideways |
 | spine | The business name running up the side of the screen |
+| pillar | A tall photo and the first dishes on either side of a carved post |
+| shutter | A steel roller shutter going up over the photo, with a warning stripe on its edge |
+| mirror | Oval mirrors in front of folds of satin |
+| barbell | A loaded bar across the window with the photo between the plates |
+| comb | A tortoiseshell comb running into the photo |
+| cup | The photo printed on a paper cup, with the business name on its sleeve |
+| balcony | The photo seen through the arches and rail of a carved wooden balcony |
+| smile | The photo inside a wide smile under a row of teeth |
+| aperture | A lens opening on the photo |
+| folders | Tabbed folders that link to the first sections, with the photo clipped to the front one |
 
 Each style has a usual opening; a design may take another so that every design in its category opens differently. A test enforces this.
 
-Every layout has a no-photo form; full_image falls back to poster. Section order depends on the business: food places show the menu before the gallery, photographers open with the gallery, gyms put memberships early.
+Ten designs, one per category, also carry their idea into a section that no other design uses:
+
+| Section layout | Composition |
+|---|---|
+| menu: book | An open menu: two pages in one thin double frame |
+| menu: letterboard | A felt letter board in a frame |
+| services: bays | Prices standing between painted parking lines |
+| services: couture | Centered names in two columns with a hairline between |
+| services: teeth | Rounded bars of different lengths from the window's left edge |
+| services: keys | Hotel key tags on brass rings |
+| services: crowns | Each treatment on a tooth |
+| services: files | Tabbed folders with the price on the tab |
+| memberships: plates | Weight plates that grow with each plan |
+| gallery: wall | Framed prints of different sizes on a wall |
+
+Every layout has a no-photo form; full_image falls back to poster. Section order depends on the business: food places show the menu before the gallery, photographers open with the gallery, gyms put memberships early. A design can set its own order.
 
 **App.** The landing page uses a 1240px container with 24px gutters.
 
 ## Elevation & Depth
 
-Generated websites have no drop shadows, gradients or blur. Depth comes from the two walls, the main color, and photos that cross or meet a color edge. A one-pixel rule separates items.
+Generated websites have no drop shadows, gradients or blur, except where a drawn object needs them to read as that object: the shutter's slats, satin, tortoiseshell, teeth, felt, a clipped photo and framed prints. Depth comes from the two walls, the main color, and photos that cross or meet a color edge. A one-pixel rule separates items.
 
 The app is mostly flat with borders. Small raised controls and floating panels use two shadows.
 
@@ -371,7 +409,7 @@ The opening photo is uncovered once, from the top down (1.1s, `cubic-bezier(0.16
 ## Do's and Don'ts
 
 ### Do:
-- **Do** read every site color, font and radius from the theme variables, so all 76 designs keep working.
+- **Do** read every site color, font and radius from the theme variables, so all 86 designs keep working.
 - **Do** test new site sections with long Georgian words, on phones, and without photos.
 - **Do** run the contrast tests after adding or changing a palette.
 - **Do** show an initial on the main color when a team member has no photo.

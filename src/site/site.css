@@ -279,7 +279,89 @@
   }
 }
 
+/* Slats of a steel roller shutter. */
+.s-slats {
+  background: repeating-linear-gradient(
+    color-mix(in srgb, var(--site-text) 9%, var(--site-surface)) 0 2px,
+    var(--site-surface) 6px 22px,
+    color-mix(in srgb, var(--site-bg) 75%, var(--site-surface)) 27px 30px
+  );
+}
+/* It rolls up once, and stays up. */
+.s-shutter {
+  translate: 0 -101%;
+  animation: s-shutter 1.6s cubic-bezier(0.65, 0, 0.2, 1) backwards;
+}
+@keyframes s-shutter {
+  from {
+    translate: 0 0;
+  }
+}
+
+/* The blades of an iris turn as they open. */
+.s-iris {
+  animation: s-iris 1.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+@keyframes s-iris {
+  from {
+    transform: rotate(-70deg) scale(0.3);
+  }
+}
+
+/* Tortoiseshell: dark clouds in amber. */
+.s-shell {
+  background:
+    radial-gradient(ellipse 45% 16% at 20% 12%, color-mix(in srgb, var(--site-text) 55%, var(--site-primary)), transparent),
+    radial-gradient(ellipse 60% 14% at 75% 34%, var(--site-primary), transparent),
+    radial-gradient(ellipse 45% 17% at 25% 58%, color-mix(in srgb, var(--site-text) 45%, var(--site-primary)), transparent),
+    radial-gradient(ellipse 60% 15% at 70% 84%, var(--site-primary), transparent),
+    color-mix(in srgb, var(--site-accent) 62%, var(--site-primary));
+}
+/* A comb: its spine, and the teeth that taper away from it. */
+.s-comb {
+  mask:
+    linear-gradient(#000 0 0) left / 5.5rem 100% no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 280 30' preserveAspectRatio='none'%3E%3Cpath d='M0 0h60q18 1 24 6h176q20 3 20 9t-20 9H84q-6 5-24 6H0z'/%3E%3C/svg%3E") right top / calc(100% - 5.4rem) 30px repeat-y;
+}
+.s-comb-down {
+  --spine: 28%;
+  mask:
+    linear-gradient(#000 0 0) top / 100% var(--spine) no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 130' preserveAspectRatio='none'%3E%3Cpath d='M0 0h20v14q-1 8-4 12v88q-2 16-6 16t-6-16V26Q1 22 0 14z'/%3E%3C/svg%3E") left bottom / var(--tooth, 20px) calc(101% - var(--spine)) repeat-x;
+}
+
+/* Carved arches between the posts of a balcony. */
+.s-balcony-arches {
+  --bay: clamp(9.5rem, 21vw, 20rem);
+  background: var(--site-primary);
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -2 300 132' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M0 0h300v130h-9c0-26-9-40-26-46 2-16-8-27-25-26-5-14-18-20-34-15-10-12-24-17-46-17l-9-12-10 12c-22 0-36 5-47 17-16-5-29 1-34 15-17-1-27 10-25 26-17 6-26 20-26 46H0zM36 26a13 13 0 1 0 .1 0zM264 26a13 13 0 1 0 .1 0zM80 12a8 8 0 1 0 .1 0zM220 12a8 8 0 1 0 .1 0zM22 62l7 10-7 10-7-10zM278 62l7 10-7 10-7-10z'/%3E%3C/svg%3E") left -3px / var(--bay) calc(var(--bay) * 0.44) round no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 10' preserveAspectRatio='none'%3E%3Cpath d='M0 0h9v10H0zM291 0h9v10h-9z'/%3E%3C/svg%3E") top left / var(--bay) 40px round;
+}
+.s-balcony-rail {
+  --bay: clamp(9.5rem, 21vw, 20rem);
+  background: var(--site-primary);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 110' preserveAspectRatio='none'%3E%3Cpath d='M0 0h300v12H0zM0 98h300v12H0zM0 0h9v110H0zM291 0h9v110h-9z'/%3E%3Cpath d='M27.5 12h10q-3 10 3 20q6 12-1 23q7 11 1 23q-6 10-3 20h-10q3-10-3-20q-6-12 1-23q-7-11-1-23q6-10 3-20z'/%3E%3Cpath d='M74.5 12h10q-3 10 3 20q6 12-1 23q7 11 1 23q-6 10-3 20h-10q3-10-3-20q-6-12 1-23q-7-11-1-23q6-10 3-20z'/%3E%3Cpath d='M121.5 12h10q-3 10 3 20q6 12-1 23q7 11 1 23q-6 10-3 20h-10q3-10-3-20q-6-12 1-23q-7-11-1-23q6-10 3-20z'/%3E%3Cpath d='M168.5 12h10q-3 10 3 20q6 12-1 23q7 11 1 23q-6 10-3 20h-10q3-10-3-20q-6-12 1-23q-7-11-1-23q6-10 3-20z'/%3E%3Cpath d='M215.5 12h10q-3 10 3 20q6 12-1 23q7 11 1 23q-6 10-3 20h-10q3-10-3-20q-6-12 1-23q-7-11-1-23q6-10 3-20z'/%3E%3Cpath d='M262.5 12h10q-3 10 3 20q6 12-1 23q7 11 1 23q-6 10-3 20h-10q3-10-3-20q-6-12 1-23q-7-11-1-23q6-10 3-20z'/%3E%3C/svg%3E") top left / var(--bay) 100% round;
+}
+
+/* The tag of a room key: pointed where the ring goes through. */
+.s-key {
+  clip-path: polygon(0 50%, 2.75rem 0, 100% 0, 100% 100%, 2.75rem 100%);
+}
+
+/* A tab cut into the top of a folder. */
+.s-folder-tab {
+  clip-path: polygon(0 100%, 0.9rem 0.35rem, 1.4rem 0, calc(100% - 1.4rem) 0, calc(100% - 0.9rem) 0.35rem, 100% 100%);
+}
+
+/* Grooves of a letter board. */
+.s-felt {
+  background: repeating-linear-gradient(var(--site-text) 0 5px, color-mix(in srgb, #000 35%, var(--site-text)) 5px 7px);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .s-shutter,
+  .s-iris,
   .s-pole,
   .s-reveal {
     animation: none;

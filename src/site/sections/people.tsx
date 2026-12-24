@@ -4,6 +4,7 @@ import { cn } from "@/lib/cn";
 import type { ImageRef } from "@/lib/site/content-schema";
 import { headingText, text } from "../render-context";
 import { Container, Heading, SectionShell, SiteImg, type SectionProps as Props } from "../ui";
+import { GalleryWall } from "./signatures";
 
 export function Gallery({ section, ctx }: Props<"gallery">) {
   const p = section.props;
@@ -45,6 +46,8 @@ export function Gallery({ section, ctx }: Props<"gallery">) {
             </li>
           ))}
         </ul>
+      ) : section.variant === "wall" ? (
+        <GalleryWall images={images} ctx={ctx} />
       ) : section.variant === "rows" ? (
         // Whole rows of photos in their own proportions, all as tall as each other.
         <ul className="flex flex-wrap gap-2 sm:gap-3">
